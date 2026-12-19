@@ -9,11 +9,14 @@
     "verify-stats": "tsx scripts/verify_stats.ts",
     "make-seed": "tsx scripts/make_seed.ts",
     "eval": "tsx scripts/eval.ts",
+    "test": "tsx --test src/game/*.test.ts workers/*.test.ts",
+    "validate:scenarios": "node src/game/validate.mjs src/game/scenarios/*.json",
     "dev": "vite",
+    "dev:game": "VITE_FEATURE_GAME=1 vite",
     "sync-maplibre": "cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs node_modules/maplibre-gl/dist/maplibre-gl-shared.mjs public/maplibre/",
     "build": "npm run sync-maplibre && vite build",
     "deploy": "npm run build && wrangler deploy",
-    "deploy:staging": "npm run build && wrangler deploy --env staging"
+    "deploy:staging": "VITE_FEATURE_GAME=1 npm run build && wrangler deploy --env staging"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",

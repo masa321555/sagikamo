@@ -4,8 +4,24 @@
     {
       "name": "sagikanchi-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
+    },
+    {
+      "name": "sagikanchi-dev-game",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev:game",
+        "--",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }

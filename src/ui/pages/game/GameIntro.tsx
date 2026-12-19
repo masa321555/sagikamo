@@ -1,0 +1,51 @@
+// シナリオ導入: 状況説明と3つの約束（選んで進める／時間制限なし／練習用の再現ですべて架空）
+
+import { CHANNEL_LABELS, DIFFICULTY_LABELS } from "../../../game/catalog.ts";
+import { gameHash } from "../../../game/route.ts";
+import type { Scenario } from "../../../game/types.ts";
+import { Icon } from "../../components/icons.tsx";
+
+export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: () => void }) {
+  return (
+    <div className="game game-screen">
+      <header className="game-header">
+        <a className="game-header-action" href={gameHash()}>
+          <Icon name="chevronLeft" size={20} />
+          やめる
+        </a>
+      </header>
+      <div className="game-body">
+        <span className="game-chip">{scenario.category}</span>
+        <h2 className="game-title">{scenario.title}</h2>
+        <p className="game-meta">
+          {CHANNEL_LABELS[scenario.channel]}・むずかしさ {DIFFICULTY_LABELS[scenario.difficulty]}
+        </p>
+
+        <div className="card">
+          <p className="game-card-label">こんな場面です</p>
+          <p className="game-card-text">{scenario.intro}</p>
+        </div>
+
+        <ul className="game-notes">
+          <li>
+            <Icon name="chat" size={24} />
+            <span>届いたメッセージに、あなたならどう返すかをえらんで進めます。</span>
+          </li>
+          <li>
+            <Icon name="clock" size={24} />
+            <span>時間制限はありません。いつでも中断できます。</span>
+          </li>
+          <li>
+            <Icon name="shield" size={24} />
+            <span>これは練習用の再現です。登場する人物・団体・アプリはすべて架空です。</span>
+          </li>
+        </ul>
+      </div>
+      <div className="game-footer">
+        <button type="button" className="judge-button" onClick={onStart}>
+          メッセージを開く
+        </button>
+      </div>
+    </div>
+  );
+}

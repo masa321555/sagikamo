@@ -6,6 +6,7 @@
 import { AnthropicLlmClient } from "../src/lib/llm/anthropic.ts";
 import { createJudgeContext, judgeText, techniqueLabel, type JudgeContext } from "../src/lib/judge/judge.ts";
 import { handleLineWebhook } from "./line.ts";
+import { handleGameResult, type GameKv } from "./game.ts";
 import {
   currentYmJst, phoneToCsv, queryMonth, queryMonthRaw, queryPhoneMonth, queryPhoneMonthRaw,
   recordPhoneStat, recordStat, toCsv, type D1Like,
@@ -39,6 +40,7 @@ interface Env {
   RL_DO?: DONamespace; // レート制限カウンタ
   STATS_DB?: D1Like; // 匿名統計カウンタ（D1）
   WARD_KV?: { get(key: string): Promise<string | null>; put(key: string, value: string): Promise<void> }; // LINE地域設定
+  GAME_KV?: GameKv; // 体験機能の匿名集計カウンター（テスト環境のみ紐づけ。本番にはない）
   WARD_SALT?: string; // wrangler secret（LINE userIdハッシュ用）
   STATS_ADMIN_TOKEN?: string; // wrangler secret（/api/counts/export 認証用）
 }
@@ -252,6 +254,13 @@ export default {
         if (url.pathname === "/api/judge" && request.method === "POST") return await handleJudge(request, env, ctx);
         if (url.pathname === "/api/phone-stat" && request.method === "POST") return await handlePhoneStat(request, env, ctx);
         if (url.pathname.startsWith("/api/counts") && request.method === "GET") return await handleCounts(url, request, env);
+        if (url.pathname === "/api/game/result" && request.method === "POST") {
+          // GAME_KV の紐づけがない環境（本番）では存在しないAPIとして扱う
+          if (!env.GAME_KV) return json(404, { error: "not found" });
+          const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+          if (!(await checkRateLimit(env, `game:${ip}`, 10))) return json(429, { error: "rate limited" });
+          return await handleGameResult(request, env.GAME_KV);
+        }
         if (url.pathname === "/api/line/webhook" && request.method === "POST") {
           return await handleLineWebhook(request, env, ctx, {
             judge: async (input) => {

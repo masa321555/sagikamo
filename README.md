@@ -79,3 +79,18 @@ npm run deploy          # ビルド＆Cloudflareへデプロイ
   npx wrangler d1 execute sagikamo-stats-staging --env staging --remote \
     --command "SELECT ym, ward, technique, risk, SUM(n) FROM counts GROUP BY 1,2,3,4"
   ```
+
+## 体験機能（テスト版・テスト環境のみ）
+
+詐欺のやり取りを選択式チャットで練習する機能です（仕様: `docs/IMPLEMENTATION.md`）。
+機能フラグが有効なビルドでのみ表示され、本番（`npm run deploy`）には含まれません。
+
+- フラグ: `VITE_FEATURE_GAME=1`（ビルド時の環境変数）。`npm run deploy:staging` と `npm run dev:game` で有効になります。
+- 画面: `#/game`（体験トップ）→ 導入 → チャット → 結末 → ふりかえり → 成績。フッターは「判定／マップ／体験／図鑑／相談」の5タブになります。
+- 台本: `src/game/scenarios/*.json`（文面は人間が管理）。`npm run validate:scenarios` で検証します。
+  `scoreRange` は `node src/game/validate.mjs --write <ファイル>` が書き込みます（手で編集しない）。
+- 採点: `src/game/scoring.ts`（端末内で完結）。単体テストは `npm run test`。
+- 保存: 成績は端末内（localStorage の `sagikamo.game.v1`）のみ。プレイ内容はサーバーに保存しません。
+- 匿名集計: `POST /api/game/result`。KV `GAME_KV`（テスト環境にだけ紐づけ）に
+  〔シナリオ×選択肢／結末／ランク〕の件数だけを加算します。本番には紐づけがないため404になります。
+  件数の確認: `npx wrangler kv key list --binding GAME_KV --env staging --remote`

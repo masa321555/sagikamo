@@ -51,7 +51,11 @@
           "migrations_dir": "migrations"
         }
       ],
-      "kv_namespaces": [{ "binding": "WARD_KV", "id": "c66d3bbdf1bd400886adc3477a1f2a20" }]
+      // GAME_KV: 体験機能の匿名集計カウンター（テスト環境のみ。本番には紐づけない＝本番では集計APIが404になる）
+      "kv_namespaces": [
+        { "binding": "WARD_KV", "id": "c66d3bbdf1bd400886adc3477a1f2a20" },
+        { "binding": "GAME_KV", "id": "d094c2a7e3bf4c589203c50fedbf0073" }
+      ]
     }
   }
 }
