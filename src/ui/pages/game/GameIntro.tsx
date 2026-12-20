@@ -5,7 +5,20 @@ import { gameHash } from "../../../game/route.ts";
 import type { Scenario } from "../../../game/types.ts";
 import { Icon } from "../../components/icons.tsx";
 
+// 電話のシナリオは「メッセージ」ではないので、説明とボタンの言い方を変える
+const PHONE_COPY = {
+  how: "かかってきた電話に、あなたならどう対応するかをえらんで進めます。",
+  fiction: "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。",
+  start: "はじめる",
+};
+const MESSAGE_COPY = {
+  how: "届いたメッセージに、あなたならどう返すかをえらんで進めます。",
+  fiction: "これは練習用の再現です。登場する人物・団体・アプリはすべて架空です。",
+  start: "メッセージを開く",
+};
+
 export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: () => void }) {
+  const copy = scenario.channel === "phone" ? PHONE_COPY : MESSAGE_COPY;
   return (
     <div className="game game-screen">
       <header className="game-header">
@@ -28,8 +41,8 @@ export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: 
 
         <ul className="game-notes">
           <li>
-            <Icon name="chat" size={24} />
-            <span>届いたメッセージに、あなたならどう返すかをえらんで進めます。</span>
+            <Icon name={scenario.channel === "phone" ? "phone" : "chat"} size={24} />
+            <span>{copy.how}</span>
           </li>
           <li>
             <Icon name="clock" size={24} />
@@ -37,13 +50,13 @@ export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: 
           </li>
           <li>
             <Icon name="shield" size={24} />
-            <span>これは練習用の再現です。登場する人物・団体・アプリはすべて架空です。</span>
+            <span>{copy.fiction}</span>
           </li>
         </ul>
       </div>
       <div className="game-footer">
         <button type="button" className="judge-button" onClick={onStart}>
-          メッセージを開く
+          {copy.start}
         </button>
       </div>
     </div>

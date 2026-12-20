@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { getScenario } from "./scenarios/index.ts";
 import { scoreGame, scoreScenario, toRank } from "./scoring.ts";
-import { reviewTag, walkScenario } from "./play.ts";
+import { currentSpeaker, reviewTag, walkScenario } from "./play.ts";
 import { aggregateKeys, validateAggregatePayload } from "./aggregate.ts";
 
 const scenario = getScenario("sns-investment-01")!;
@@ -124,4 +124,17 @@ test("集計: 2本目のシナリオも正しい経路を受け付け、1本目�
   assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1xb"] }), null);
   // 1本目のシナリオIDに、2本目の選択肢を付けた場合も同じ
   assert.equal(validateAggregatePayload({ scenarioId: "sns-investment-01", scenarioVersion: 1, choiceIds: ["c0b"] }), null);
+});
+
+test("進行: 電話のシナリオは、相手が話すまで話し手なし（着信中）。転送後は代わった相手になる", () => {
+  const ringing = walkScenario(police, []);
+  assert.equal(currentSpeaker(police, ringing.items), null);
+
+  const answered = walkScenario(police, ["c0a"]);
+  assert.deepEqual(currentSpeaker(police, answered.items), { name: "タカハシ", role: "警視庁 捜査二課を名乗る男" });
+  // 自分の返信だけが出た時点（相手の発言はまだ）では、着信中のまま
+  assert.equal(currentSpeaker(police, answered.items.slice(0, 2)), null);
+
+  const transferred = walkScenario(police, ["c0a", "c1a", "c2a"]);
+  assert.deepEqual(currentSpeaker(police, transferred.items), { name: "ナカムラ", role: "〇〇県警を名乗る女" });
 });

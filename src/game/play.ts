@@ -67,3 +67,28 @@ export function reviewTag(choice: Choice): ReviewTag {
   if (choice.score < 0) return "fell";
   return choice.score === 0 ? "waited" : "spotted";
 }
+
+export interface Speaker {
+  name: string;
+  role: string | null;
+}
+
+/**
+ * 電話のシナリオのヘッダーに出す「いま話している相手」。
+ * まだ誰も話していなければ null（＝着信中。出る前に相手の名前や肩書きを見せない）。
+ * 途中で話し手が代わったら（転送など）、代わった相手を返す。
+ * 第三者の表示名が「名前（説明）」の形なら、名前と説明に分ける。
+ */
+export function currentSpeaker(scenario: Scenario, shown: readonly ChatItem[]): Speaker | null {
+  let speaker: Speaker | null = null;
+  for (const item of shown) {
+    if (item.kind !== "them") continue;
+    if (item.from === "scammer") {
+      speaker = { name: scenario.scammer.name, role: scenario.scammer.role };
+    } else if (item.name) {
+      const m = /^(.+?)（(.+)）$/.exec(item.name);
+      speaker = m ? { name: m[1], role: m[2] } : { name: item.name, role: null };
+    }
+  }
+  return speaker;
+}
