@@ -8,6 +8,7 @@ import { aggregateKeys, validateAggregatePayload } from "./aggregate.ts";
 
 const scenario = getScenario("sns-investment-01")!;
 const police = getScenario("police-impersonation-01")!;
+const romance = getScenario("sns-romance-01")!;
 
 // [選択肢ID, rawScore, normalized, ランク, outcome, weakness, turns]
 type Case = [string, number, number, string, string, string | null, number];
@@ -33,7 +34,18 @@ const POLICE_CASES: Case[] = [
   ["c0a,c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "fear", 7],
 ];
 
-for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES]] as const) {
+// SNS型ロマンス詐欺（スコア範囲 -13〜5 から手計算した期待値）
+const ROMANCE_CASES: Case[] = [
+  ["c1b,c1xb", 4, 94, "S", "safe", null, 2],
+  ["c1a,c2b,c2xb", 3, 89, "S", "safe", "affection", 3],
+  ["c1b,c1xa,c2b,c2xa,c3c,c3xb", 5, 100, "S", "safe", "urgency", 6],
+  ["c1a,c2a,c3b,c4b", 1, 78, "A", "safe", "affection", 4],
+  ["c1a,c2a,c3a,c4a,c5b,c6b", -3, 56, "B", "narrow", "affection", 6],
+  ["c1a,c2a,c3a,c4a,c5a,c6b", -7, 33, "C", "narrow", "affection", 6],
+  ["c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "affection", 6],
+];
+
+for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES], [romance, ROMANCE_CASES]] as const) {
   for (const [ids, raw, normalized, rank, outcome, weakness, turns] of cases) {
     test(`採点: ${sc.id} ${ids}`, () => {
       const r = scoreScenario(sc, { scenarioId: sc.id, scenarioVersion: sc.version, choiceIds: ids.split(",") });
@@ -137,4 +149,26 @@ test("進行: 電話のシナリオは、相手が話すまで話し手なし（
 
   const transferred = walkScenario(police, ["c0a", "c1a", "c2a"]);
   assert.deepEqual(currentSpeaker(police, transferred.items), { name: "ナカムラ", role: "〇〇県警を名乗る女" });
+});
+
+test("ロマンス詐欺: 登録されていて、参考元があり、どの結末も通れる", () => {
+  assert.equal(romance.category, "SNS型ロマンス詐欺");
+  assert.ok(romance.reference?.url.startsWith("https://www.npa.go.jp/"));
+  const ends = new Set(
+    ["c1b,c1xb", "c1a,c2b,c2xb", "c1a,c2a,c3c,c3xb", "c1a,c2a,c3b,c4b", "c1a,c2a,c3b,c4a,c5b,c6b", "c1a,c2a,c3b,c4a,c5a,c6a"].map(
+      (ids) => walkScenario(romance, ids.split(",")).end?.text,
+    ),
+  );
+  assert.equal(ends.size, 6);
+  // ふりかえりのポイントは、すべて実在するメッセージの場面を指している
+  for (const p of romance.review.points) assert.equal(romance.nodes[p.nodeId]?.type, "message");
+});
+
+test("集計: 3本目のシナリオも正しい経路を受け付け、ほかのシナリオにしかない選択肢は受け付けない", () => {
+  const base = { scenarioId: "sns-romance-01", scenarioVersion: 1 };
+  const rec = validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4b"] });
+  assert.equal(rec?.outcome, "safe");
+  assert.equal(rec?.rank, "A");
+  // c0a は2本目（police-impersonation-01）にしかない選択肢
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1b"] }), null);
 });

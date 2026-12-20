@@ -61,6 +61,21 @@ test("集計API: 1本目の選択肢IDを2本目に混ぜた経路は400で、�
   assert.equal(kv.store.size, 0);
 });
 
+test("集計API: 3本目のシナリオ（SNS型ロマンス詐欺）も同じ形で数える", async () => {
+  const kv = fakeKv();
+  const body = { scenarioId: "sns-romance-01", scenarioVersion: 1, choiceIds: ["c1b", "c1xb"] };
+  assert.equal((await handleGameResult(post(body), kv)).status, 200);
+  assert.deepEqual(Object.fromEntries(kv.store), {
+    "game:sns-romance-01:v1:choice:c1b": "1",
+    "game:sns-romance-01:v1:choice:c1xb": "1",
+    "game:sns-romance-01:v1:outcome:safe": "1",
+    "game:sns-romance-01:v1:rank:S": "1",
+  });
+  // 途中までの経路は受け付けない
+  const partial = { scenarioId: "sns-romance-01", scenarioVersion: 1, choiceIds: ["c1a", "c2a"] };
+  assert.equal((await handleGameResult(post(partial), fakeKv())).status, 400);
+});
+
 test("集計API: 未知の値・不正な形式は400で、何も保存しない", async () => {
   const kv = fakeKv();
   const bad: unknown[] = [

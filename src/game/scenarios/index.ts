@@ -4,11 +4,13 @@
 
 import policeImpersonation01 from "./police-impersonation-01.json";
 import snsInvestment01 from "./sns-investment-01.json";
+import snsRomance01 from "./sns-romance-01.json";
 import type { Scenario } from "../types.ts";
 
 export const SCENARIOS: readonly Scenario[] = [
   snsInvestment01 as unknown as Scenario,
   policeImpersonation01 as unknown as Scenario,
+  snsRomance01 as unknown as Scenario,
 ];
 
 export function getScenario(id: string): Scenario | null {
