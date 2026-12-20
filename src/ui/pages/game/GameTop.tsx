@@ -1,4 +1,4 @@
-// 体験トップ: シナリオ一覧（実装済みは1本。ほかは「準備中」として押せない行で表示）
+// 体験トップ: シナリオ一覧（プレイできるものを先に並べ、ほかは「準備中」として押せない行で表示）
 
 import { useState } from "react";
 import { CHANNEL_LABELS, COMING_SOON, DIFFICULTY_LABELS } from "../../../game/catalog.ts";

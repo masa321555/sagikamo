@@ -7,10 +7,13 @@ import { reviewTag, walkScenario } from "./play.ts";
 import { aggregateKeys, validateAggregatePayload } from "./aggregate.ts";
 
 const scenario = getScenario("sns-investment-01")!;
-const log = (ids: string) => ({ scenarioId: scenario.id, scenarioVersion: scenario.version, choiceIds: ids.split(",") });
+const police = getScenario("police-impersonation-01")!;
 
-// 指示書 11章の6経路: [選択肢ID, rawScore, normalized, ランク, outcome, weakness, turns]
-const CASES: [string, number, number, string, string, string | null, number][] = [
+// [選択肢ID, rawScore, normalized, ランク, outcome, weakness, turns]
+type Case = [string, number, number, string, string, string | null, number];
+
+// docs/IMPLEMENTATION.md 11章の6経路
+const CASES: Case[] = [
   ["c1c", 3, 86, "S", "safe", null, 1],
   ["c1b,c1xb", 5, 95, "S", "safe", null, 2],
   ["c1a,c2b,c3c,c3xb", 4, 90, "S", "safe", "greed", 4],
@@ -19,19 +22,40 @@ const CASES: [string, number, number, string, string, string | null, number][] =
   ["c1a,c2a,c3a,c4a,c5a,c6a", -15, 0, "D", "victim", "greed", 6],
 ];
 
-for (const [ids, raw, normalized, rank, outcome, weakness, turns] of CASES) {
-  test(`採点: ${ids}`, () => {
-    const r = scoreScenario(scenario, log(ids));
-    const g = scoreGame([r]);
-    assert.equal(r.rawScore, raw);
-    assert.equal(r.normalized, normalized);
-    assert.equal(g.rank, rank);
-    assert.equal(toRank(r.normalized), rank);
-    assert.equal(r.outcome, outcome);
-    assert.equal(g.weakness, weakness);
-    assert.equal(r.turns, turns);
-  });
+// 修正指示書01 7章の7経路（ニセ警察詐欺）
+const POLICE_CASES: Case[] = [
+  ["c0b", 3, 100, "S", "safe", null, 1],
+  ["c0a,c1b", 3, 100, "S", "safe", null, 2],
+  ["c0a,c1a,c2b,c2xb", 2, 94, "S", "safe", "fear", 4],
+  ["c0a,c1a,c2a,c3b,c4b", 0, 81, "A", "safe", "fear", 5],
+  ["c0a,c1a,c2a,c3a,c4a,c5b", -4, 56, "B", "safe", "authority", 6],
+  ["c0a,c1a,c2a,c3a,c4a,c5a,c6b", -7, 38, "C", "narrow", "fear", 7],
+  ["c0a,c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "fear", 7],
+];
+
+for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES]] as const) {
+  for (const [ids, raw, normalized, rank, outcome, weakness, turns] of cases) {
+    test(`採点: ${sc.id} ${ids}`, () => {
+      const r = scoreScenario(sc, { scenarioId: sc.id, scenarioVersion: sc.version, choiceIds: ids.split(",") });
+      const g = scoreGame([r]);
+      assert.equal(r.rawScore, raw);
+      assert.equal(r.normalized, normalized);
+      assert.equal(g.rank, rank);
+      assert.equal(toRank(r.normalized), rank);
+      assert.equal(r.outcome, outcome);
+      assert.equal(g.weakness, weakness);
+      assert.equal(r.turns, turns);
+    });
+  }
 }
+
+test("進行: 最初の選択で電話に出なければ、通過するのは着信の場面だけ（ふりかえりは1枚）", () => {
+  const w = walkScenario(police, ["c0b"]);
+  assert.equal(w.end?.outcome, "safe");
+  assert.deepEqual(w.visitedMessageIds, ["m0"]);
+  assert.equal(reviewTag(w.answerAfter.m0), "spotted"); // c0b: +3
+  assert.deepEqual(police.review.points.filter((p) => w.visitedMessageIds.includes(p.nodeId)).map((p) => p.nodeId), ["m0"]);
+});
 
 test("進行: 途中までなら次の選択肢を返し、結末まで行けば end を返す", () => {
   const start = walkScenario(scenario, []);
@@ -85,4 +109,19 @@ test("集計: 未知のシナリオ・未知の選択肢・途中までの経路
   assert.equal(validateAggregatePayload({ ...base, choiceIds: [] }), null);
   assert.equal(validateAggregatePayload({ ...base, choiceIds: "c1c" }), null);
   assert.equal(validateAggregatePayload(null), null);
+});
+
+test("集計: 2本目のシナリオも正しい経路を受け付け、1本目の選択肢IDを混ぜた経路は受け付けない", () => {
+  const base = { scenarioId: "police-impersonation-01", scenarioVersion: 1 };
+  const rec = validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1a", "c2a", "c3b", "c4b"] });
+  assert.equal(rec?.outcome, "safe");
+  assert.equal(rec?.rank, "A");
+  assert.deepEqual(aggregateKeys(rec!).slice(-2), [
+    "game:police-impersonation-01:v1:outcome:safe",
+    "game:police-impersonation-01:v1:rank:A",
+  ]);
+  // c1xb は1本目（sns-investment-01）にしかない選択肢
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1xb"] }), null);
+  // 1本目のシナリオIDに、2本目の選択肢を付けた場合も同じ
+  assert.equal(validateAggregatePayload({ scenarioId: "sns-investment-01", scenarioVersion: 1, choiceIds: ["c0b"] }), null);
 });

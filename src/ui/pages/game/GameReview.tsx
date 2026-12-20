@@ -70,6 +70,16 @@ export function GameReview({
         )}
 
         <div className="first-action game-advice">{scenario.review.advice}</div>
+
+        {/* 台本の元にした公開事例（ある場合だけ）。https のリンクだけを新しいタブで開く */}
+        {scenario.reference?.url.startsWith("https://") && (
+          <p className="game-reference">
+            <a href={scenario.reference.url} target="_blank" rel="noopener noreferrer">
+              参考：{scenario.reference.title}
+              <span className="sr-only">（新しいタブで開きます）</span>
+            </a>
+          </p>
+        )}
       </div>
       <div className="game-footer">
         <button type="button" className="judge-button" onClick={onNext}>

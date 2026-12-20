@@ -38,7 +38,7 @@ function techniqueName(id: string): string | null {
 }
 
 /**
- * 準備中の手口（押せない行として表示する）。
+ * 準備中の手口（押せない行として表示する）。プレイできるようになった手口はここから外し、scenarios/index.ts に登録する。
  * 名称は公表分類に揃える（CLAUDE.md ルール7）。図鑑にある手口は techniques.json の名称をそのまま使い、
  * 図鑑にない2つ（SNS型ロマンス詐欺・フィッシング）は警察庁の公表資料での呼び方にする。
  */
@@ -46,5 +46,4 @@ export const COMING_SOON: string[] = [
   "SNS型ロマンス詐欺",
   "フィッシング",
   techniqueName("yami_baito"),
-  techniqueName("nise_keisatsu"),
 ].filter((n): n is string => n !== null);

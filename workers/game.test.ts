@@ -41,6 +41,26 @@ test("集計API: 保存するのはカウンターだけ（IP・User-Agent・時
   }
 });
 
+test("集計API: 2本目のシナリオの正しい経路は200で、そのシナリオのキーにだけ加算する", async () => {
+  const kv = fakeKv();
+  const body = { scenarioId: "police-impersonation-01", scenarioVersion: 1, choiceIds: ["c0a", "c1b"] };
+  assert.equal((await handleGameResult(post(body), kv)).status, 200);
+  assert.deepEqual(Object.fromEntries(kv.store), {
+    "game:police-impersonation-01:v1:choice:c0a": "1",
+    "game:police-impersonation-01:v1:choice:c1b": "1",
+    "game:police-impersonation-01:v1:outcome:safe": "1",
+    "game:police-impersonation-01:v1:rank:S": "1",
+  });
+});
+
+test("集計API: 1本目の選択肢IDを2本目に混ぜた経路は400で、何も保存しない", async () => {
+  const kv = fakeKv();
+  // c1xb は1本目（sns-investment-01）にしかない選択肢
+  const body = { scenarioId: "police-impersonation-01", scenarioVersion: 1, choiceIds: ["c0a", "c1xb"] };
+  assert.equal((await handleGameResult(post(body), kv)).status, 400);
+  assert.equal(kv.store.size, 0);
+});
+
 test("集計API: 未知の値・不正な形式は400で、何も保存しない", async () => {
   const kv = fakeKv();
   const bad: unknown[] = [

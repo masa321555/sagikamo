@@ -72,6 +72,8 @@ export function GameChat({
         </span>
         <span className="game-header-who">
           <span className="game-header-name">{scenario.scammer.name}</span>
+          {/* 電話のシナリオは、会話をチャット形式で見せていることが分かるよう「通話中」を添える */}
+          {scenario.channel === "phone" && <span className="game-header-call">通話中</span>}
           <span className="game-header-role">{scenario.scammer.role}</span>
         </span>
       </header>

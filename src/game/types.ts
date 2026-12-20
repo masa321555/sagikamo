@@ -75,6 +75,8 @@ export interface Scenario {
   /** 開始前に表示する状況説明 */
   intro: string;
   scammer: { name: string; role: string };
+  /** 台本の元にした公開事例。ふりかえりの最後に「参考」として表示する */
+  reference?: { title: string; url: string };
   startNodeId: string;
   nodes: Record<string, ScenarioNode>;
   review: {

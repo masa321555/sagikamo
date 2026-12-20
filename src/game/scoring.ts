@@ -9,7 +9,7 @@ export const RANK_THRESHOLDS: [Rank, number][] = [
 
 /** ランク表示名。行政向けトライアルでは formal に切り替える */
 export const RANK_LABELS = {
-  playful: { S: '鉄壁カモ', A: '用心カモ', B: 'ふつうのカモ', C: '狙われカモ', D: 'ネギしょってるカモ' },
+  playful: { S: '鉄壁カモ', A: '用心カモ', B: 'ふつうのカモ', C: '狙われカモ', D: '危ないカモ' },
   formal: { S: 'とてもだまされにくい', A: 'だまされにくい', B: '標準', C: '注意が必要', D: '特に注意が必要' },
 } as const;
 
