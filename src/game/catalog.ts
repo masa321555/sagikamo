@@ -11,6 +11,11 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   mail: "メール",
 };
 
+/** 一覧と導入に出す種別の表示名。台本に channelLabel があればそれを優先する */
+export function channelLabelOf(scenario: Pick<Scenario, "channel" | "channelLabel">): string {
+  return scenario.channelLabel ?? CHANNEL_LABELS[scenario.channel];
+}
+
 export const DIFFICULTY_LABELS: Record<Scenario["difficulty"], string> = {
   1: "やさしい",
   2: "ふつう",

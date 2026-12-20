@@ -71,6 +71,8 @@ export interface Scenario {
   /** 図鑑の手口カテゴリと揃える */
   category: string;
   channel: Channel;
+  /** 一覧と導入に出す種別の表示名。channel の標準の表示名では伝わらないときだけ指定する（例: 途中で別のサービスに移る話） */
+  channelLabel?: string;
   difficulty: 1 | 2 | 3;
   /** 開始前に表示する状況説明 */
   intro: string;

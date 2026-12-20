@@ -45,7 +45,7 @@ export function GameResultPage({
           </div>
         </div>
         <p className="game-rank-note">
-          今回の手口での結果です。手口は毎月変わるので、初めて見るメッセージはサギカモで判定してください。
+          今回の手口での結果です。手口は毎月変わるので、初めて見る手口は、サギカモで判定してください。
         </p>
       </div>
 

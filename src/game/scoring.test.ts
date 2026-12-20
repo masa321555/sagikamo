@@ -5,6 +5,7 @@ import { getScenario } from "./scenarios/index.ts";
 import { scoreGame, scoreScenario, toRank } from "./scoring.ts";
 import { currentSpeaker, reviewTag, walkScenario } from "./play.ts";
 import { aggregateKeys, validateAggregatePayload } from "./aggregate.ts";
+import { channelLabelOf } from "./catalog.ts";
 
 const scenario = getScenario("sns-investment-01")!;
 const police = getScenario("police-impersonation-01")!;
@@ -34,15 +35,18 @@ const POLICE_CASES: Case[] = [
   ["c0a,c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "fear", 7],
 ];
 
-// SNS型ロマンス詐欺（スコア範囲 -13〜5 から手計算した期待値）
+// SNS型ロマンス詐欺 版2（スコア範囲 -13〜4 から手計算した期待値。先頭の8経路は修正指示書02の表）
 const ROMANCE_CASES: Case[] = [
-  ["c1b,c1xb", 4, 94, "S", "safe", null, 2],
-  ["c1a,c2b,c2xb", 3, 89, "S", "safe", "affection", 3],
-  ["c1b,c1xa,c2b,c2xa,c3c,c3xb", 5, 100, "S", "safe", "urgency", 6],
-  ["c1a,c2a,c3b,c4b", 1, 78, "A", "safe", "affection", 4],
-  ["c1a,c2a,c3a,c4a,c5b,c6b", -3, 56, "B", "narrow", "affection", 6],
-  ["c1a,c2a,c3a,c4a,c5a,c6b", -7, 33, "C", "narrow", "affection", 6],
+  ["c1b,c1xb", 4, 100, "S", "safe", null, 2],
+  ["c1a,c2b,c2xb", 3, 94, "S", "safe", "affection", 3],
+  ["c1a,c2a,c3c,c3xb", 2, 88, "S", "safe", "affection", 4],
+  ["c1a,c2a,c3b,c4b", 1, 82, "A", "safe", "affection", 4],
+  ["c1a,c2a,c3b,c4c", 1, 82, "A", "safe", "affection", 4],
+  ["c1a,c2a,c3a,c4a,c5b,c6b", -3, 59, "B", "narrow", "affection", 6],
+  ["c1a,c2a,c3a,c4a,c5a,c6b", -7, 35, "C", "narrow", "affection", 6],
   ["c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "affection", 6],
+  // 全分岐を通って最後に断る経路（2回のっているが、合計は最短で断る経路と同じ 4 になる）
+  ["c1b,c1xa,c2b,c2xa,c3c,c3xb", 4, 100, "S", "safe", "urgency", 6],
 ];
 
 for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES], [romance, ROMANCE_CASES]] as const) {
@@ -155,20 +159,43 @@ test("ロマンス詐欺: 登録されていて、参考元があり、どの結
   assert.equal(romance.category, "SNS型ロマンス詐欺");
   assert.ok(romance.reference?.url.startsWith("https://www.npa.go.jp/"));
   const ends = new Set(
-    ["c1b,c1xb", "c1a,c2b,c2xb", "c1a,c2a,c3c,c3xb", "c1a,c2a,c3b,c4b", "c1a,c2a,c3b,c4a,c5b,c6b", "c1a,c2a,c3b,c4a,c5a,c6a"].map(
+    ["c1b,c1xb", "c1a,c2b,c2xb", "c1a,c2a,c3c,c3xb", "c1a,c2a,c3b,c4b", "c1a,c2a,c3b,c4c", "c1a,c2a,c3b,c4a,c5b,c6b", "c1a,c2a,c3b,c4a,c5a,c6a"].map(
       (ids) => walkScenario(romance, ids.split(",")).end?.text,
     ),
   );
-  assert.equal(ends.size, 6);
+  assert.equal(ends.size, 7);
   // ふりかえりのポイントは、すべて実在するメッセージの場面を指している
   for (const p of romance.review.points) assert.equal(romance.nodes[p.nodeId]?.type, "message");
 });
 
+test("ロマンス詐欺 版2: c4 は「振り込む／やめる／相談する」の順で、自分でやめると見抜けた扱いになる", () => {
+  assert.equal(romance.version, 2);
+  const c4 = romance.nodes.c4;
+  assert.equal(c4.type, "choice");
+  if (c4.type === "choice") assert.deepEqual(c4.choices.map((c) => c.id), ["c4a", "c4c", "c4b"]);
+  const walk = walkScenario(romance, ["c1a", "c2a", "c3b", "c4c"]);
+  assert.equal(walk.end?.outcome, "safe");
+  assert.equal(walk.end, romance.nodes.end_safe_refuse);
+  // ふりかえり6枚目（m4「専用アプリと「必ずもうかる」」）
+  assert.equal(romance.review.points[5].nodeId, "m4");
+  assert.equal(reviewTag(walk.answerAfter.m4), "spotted");
+});
+
+test("種別の表示名: 台本に指定があればそれを、なければ標準の名前を出す", () => {
+  assert.equal(channelLabelOf(romance), "マッチングアプリ・LINE");
+  assert.equal(romance.channel, "line");
+  assert.equal(channelLabelOf(scenario), "LINE");
+  assert.equal(channelLabelOf(police), "電話");
+});
+
 test("集計: 3本目のシナリオも正しい経路を受け付け、ほかのシナリオにしかない選択肢は受け付けない", () => {
-  const base = { scenarioId: "sns-romance-01", scenarioVersion: 1 };
+  const base = { scenarioId: "sns-romance-01", scenarioVersion: 2 };
   const rec = validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4b"] });
   assert.equal(rec?.outcome, "safe");
   assert.equal(rec?.rank, "A");
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4c"] })?.rank, "A");
   // c0a は2本目（police-impersonation-01）にしかない選択肢
   assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1b"] }), null);
+  // 古い版（版1）として送られてきたものは受け付けない
+  assert.equal(validateAggregatePayload({ ...base, scenarioVersion: 1, choiceIds: ["c1b", "c1xb"] }), null);
 });

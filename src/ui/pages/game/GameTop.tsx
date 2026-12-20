@@ -1,7 +1,7 @@
 // 体験トップ: シナリオ一覧（プレイできるものを先に並べ、ほかは「準備中」として押せない行で表示）
 
 import { useState } from "react";
-import { CHANNEL_LABELS, COMING_SOON, DIFFICULTY_LABELS } from "../../../game/catalog.ts";
+import { COMING_SOON, DIFFICULTY_LABELS, channelLabelOf } from "../../../game/catalog.ts";
 import { gameHash } from "../../../game/route.ts";
 import { SCENARIOS } from "../../../game/scenarios/index.ts";
 import { loadResults } from "../../../game/storage.ts";
@@ -27,7 +27,7 @@ export function GameTop() {
                 <span className="game-row-body">
                   <span className="game-row-title">{s.category}</span>
                   <span className="game-row-sub">
-                    {CHANNEL_LABELS[s.channel]}・{DIFFICULTY_LABELS[s.difficulty]}
+                    {channelLabelOf(s)}・{DIFFICULTY_LABELS[s.difficulty]}
                   </span>
                 </span>
                 {played ? (

@@ -1,6 +1,6 @@
-// シナリオ導入: 状況説明と3つの約束（選んで進める／時間制限なし／練習用の再現ですべて架空）
+// シナリオ導入: 状況説明と3つの約束（選んで進める／時間制限なし／練習用の再現で、実在の機関とは関係ない）
 
-import { CHANNEL_LABELS, DIFFICULTY_LABELS } from "../../../game/catalog.ts";
+import { DIFFICULTY_LABELS, channelLabelOf } from "../../../game/catalog.ts";
 import { gameHash } from "../../../game/route.ts";
 import type { Scenario } from "../../../game/types.ts";
 import { Icon } from "../../components/icons.tsx";
@@ -8,14 +8,14 @@ import { Icon } from "../../components/icons.tsx";
 // 電話のシナリオは「メッセージ」ではないので、説明とボタンの言い方を変える
 const PHONE_COPY = {
   how: "かかってきた電話に、あなたならどう対応するかをえらんで進めます。",
-  fiction: "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。",
   start: "はじめる",
 };
 const MESSAGE_COPY = {
   how: "届いたメッセージに、あなたならどう返すかをえらんで進めます。",
-  fiction: "これは練習用の再現です。登場する人物・団体・アプリはすべて架空です。",
   start: "メッセージを開く",
 };
+// 台本には実在の機関名（警視庁、金融庁など）が出てくるので、「すべて架空」とは書かない。全シナリオで同じ文言にする
+const FICTION_NOTE = "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。";
 
 export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: () => void }) {
   const copy = scenario.channel === "phone" ? PHONE_COPY : MESSAGE_COPY;
@@ -31,7 +31,7 @@ export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: 
         <span className="game-chip">{scenario.category}</span>
         <h2 className="game-title">{scenario.title}</h2>
         <p className="game-meta">
-          {CHANNEL_LABELS[scenario.channel]}・むずかしさ {DIFFICULTY_LABELS[scenario.difficulty]}
+          {channelLabelOf(scenario)}・むずかしさ {DIFFICULTY_LABELS[scenario.difficulty]}
         </p>
 
         <div className="card">
@@ -50,7 +50,7 @@ export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: 
           </li>
           <li>
             <Icon name="shield" size={24} />
-            <span>{copy.fiction}</span>
+            <span>{FICTION_NOTE}</span>
           </li>
         </ul>
       </div>
