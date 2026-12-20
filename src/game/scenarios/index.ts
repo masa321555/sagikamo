@@ -16,3 +16,10 @@ export const SCENARIOS: readonly Scenario[] = [
 export function getScenario(id: string): Scenario | null {
   return SCENARIOS.find((s) => s.id === id) ?? null;
 }
+
+/** 3本チャレンジの出題順（固定）。本数は route.ts の CHALLENGE_LENGTH と揃える */
+export const CHALLENGE_SCENARIO_IDS: readonly string[] = [
+  "sns-investment-01",
+  "police-impersonation-01",
+  "sns-romance-01",
+];

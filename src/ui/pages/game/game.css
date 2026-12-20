@@ -16,6 +16,22 @@
 .game-card-label { margin: 0 0 6px; font-size: 1rem; font-weight: 700; color: var(--text-sub); }
 .game-card-text { margin: 0; font-size: 1.0625rem; line-height: 1.8; }
 
+/* 3本チャレンジの入口（体験トップの一番上） */
+.game-challenge { margin: 12px 0 16px; padding: 16px; background: var(--navy); color: #fff; border-radius: 14px; }
+.game-challenge-title { margin: 0; font-size: 1.375rem; font-weight: 800; line-height: 1.4; }
+.game-challenge-sub { margin: 2px 0 0; font-size: 1rem; color: #cfd9e6; }
+.game-challenge-last { margin: 8px 0 0; font-size: 1rem; }
+.game-challenge-rank {
+  display: inline-block; min-width: 2em; margin-left: 4px; padding: 0 8px; border-radius: 8px;
+  background: #d7e9fb; color: var(--navy-dark); font-weight: 800; text-align: center;
+}
+.game-challenge-start {
+  display: flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 12px; padding: 8px 16px;
+  background: var(--amber-border); color: var(--navy-dark); border-radius: 12px;
+  font-size: 1.125rem; font-weight: 800; text-decoration: none;
+}
+.game-challenge-start:active { transform: scale(0.98); filter: brightness(0.95); }
+
 /* 一覧の行（体験トップ・成績のシナリオ別） */
 .game-list { list-style: none; margin: 0; padding: 0; }
 .game-row {
@@ -63,6 +79,21 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
 /* 電話のシナリオだけ、名前の下に出す */
 .game-header-call { display: block; font-size: 1rem; font-weight: 700; color: #f5c56b; }
 .game-header-role { display: block; font-size: 1rem; color: #cfd9e6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 3本チャレンジの進捗（「1 / 3」）。ヘッダーの右端に置き、名前や題名に押されて縮まないようにする */
+.game-progress {
+  display: inline-flex; align-items: center; gap: 8px; margin-left: auto; padding: 0 4px; flex-shrink: 0;
+  font-size: 1rem; font-weight: 800; white-space: nowrap;
+}
+.game-progress-bar { display: inline-flex; gap: 4px; }
+.game-progress-seg { width: 22px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.3); }
+.game-progress-seg-on { background: #f5c56b; }
+.game-header-title { min-width: 0; }
+/* 進捗を出すチャットのヘッダーでは、肩書きを省略せず折り返す（幅360pxで「…を名乗る男」が切れないように） */
+.game-header-with-progress .game-header-who { flex: 1; }
+/* 折り返すときは、1文字だけが次の行に残らないよう、文節の切れ目や行の長さをそろえる（対応ブラウザのみ） */
+.game-header-with-progress .game-header-role {
+  white-space: normal; overflow: visible; overflow-wrap: anywhere; word-break: auto-phrase; text-wrap: balance;
+}
 .game-body { flex: 1; padding: 16px; }
 .game-footer { position: sticky; bottom: 0; padding: 8px 16px max(16px, env(safe-area-inset-bottom)); background: var(--bg); }
 .game-footer .judge-button { margin-top: 0; }
@@ -111,6 +142,8 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
 .game-tile { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
 .game-tile-number { display: block; font-size: 1.75rem; font-weight: 800; color: var(--navy); line-height: 1.3; }
 .game-tile-label { display: block; font-size: 1rem; color: var(--text-sub); }
+
+.game-ending-note { margin: 12px 2px 0; font-size: 1rem; color: var(--text-sub); }
 
 /* ふりかえり */
 .game-kamo-talk { display: flex; align-items: center; gap: 12px; }

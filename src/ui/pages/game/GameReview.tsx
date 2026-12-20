@@ -3,6 +3,7 @@
 import { reviewTag, walkScenario, type ReviewTag } from "../../../game/play.ts";
 import type { Scenario } from "../../../game/types.ts";
 import { Kamo } from "../../components/common.tsx";
+import { GameProgress, type Progress } from "./GameProgress.tsx";
 
 const TAG_DISPLAY: Record<ReviewTag, { label: string; className: string }> = {
   fell: { label: "のってしまった", className: "game-tag-red" },
@@ -13,10 +14,16 @@ const TAG_DISPLAY: Record<ReviewTag, { label: string; className: string }> = {
 export function GameReview({
   scenario,
   choiceIds,
+  progress,
+  nextLabel = "成績を見る",
   onNext,
 }: {
   scenario: Scenario;
   choiceIds: string[];
+  /** 3本チャレンジ中だけ渡す（ヘッダー右端に「1 / 3」を出す） */
+  progress?: Progress;
+  /** 下のボタンの文言（3本チャレンジの1・2本目は「次のシナリオへ」） */
+  nextLabel?: string;
   onNext: () => void;
 }) {
   const walk = walkScenario(scenario, choiceIds);
@@ -28,6 +35,7 @@ export function GameReview({
     <div className="game game-screen">
       <header className="game-header">
         <span className="game-header-title">ふりかえり</span>
+        {progress && <GameProgress progress={progress} />}
       </header>
       <div className="game-body">
         <div className="card game-kamo-talk">
@@ -83,7 +91,7 @@ export function GameReview({
       </div>
       <div className="game-footer">
         <button type="button" className="judge-button" onClick={onNext}>
-          成績を見る
+          {nextLabel}
         </button>
       </div>
     </div>

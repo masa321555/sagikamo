@@ -1,14 +1,15 @@
-// 体験トップ: シナリオ一覧（プレイできるものを先に並べ、ほかは「準備中」として押せない行で表示）
+// 体験トップ: 3本チャレンジの入口と、シナリオ一覧（プレイできるものを先に並べ、ほかは「準備中」として押せない行で表示）
 
 import { useState } from "react";
 import { COMING_SOON, DIFFICULTY_LABELS, channelLabelOf } from "../../../game/catalog.ts";
-import { gameHash } from "../../../game/route.ts";
+import { CHALLENGE_LENGTH, challengeHash, gameHash } from "../../../game/route.ts";
 import { SCENARIOS } from "../../../game/scenarios/index.ts";
-import { loadResults } from "../../../game/storage.ts";
+import { loadChallenge, loadResults } from "../../../game/storage.ts";
 import { Icon } from "../../components/icons.tsx";
 
 export function GameTop() {
   const [saved] = useState(() => loadResults());
+  const [lastChallenge] = useState(() => loadChallenge());
 
   return (
     <div className="game">
@@ -16,6 +17,21 @@ export function GameTop() {
       <p className="game-lead">
         詐欺師役からのメッセージに返信をえらぶだけ。あなたのだまされにくさを S〜D のランクで判定します。
       </p>
+
+      <section className="game-challenge" aria-labelledby="game-challenge-title">
+        <h3 id="game-challenge-title" className="game-challenge-title">
+          おまかせで{CHALLENGE_LENGTH}本チャレンジ
+        </h3>
+        <p className="game-challenge-sub">約5分・文字入力なし・ログイン不要</p>
+        {lastChallenge && (
+          <p className="game-challenge-last">
+            前回の総合ランク <span className="game-challenge-rank">{lastChallenge.rank}</span>
+          </p>
+        )}
+        <a className="game-challenge-start" href={challengeHash(1)}>
+          はじめる
+        </a>
+      </section>
 
       <h3 className="section-title">手口をえらんで1本だけ</h3>
       <ul className="game-list">

@@ -4,6 +4,7 @@ import { OUTCOME_DISPLAY } from "../../../game/catalog.ts";
 import { walkScenario } from "../../../game/play.ts";
 import type { Outcome, Scenario, ScenarioResult } from "../../../game/types.ts";
 import { Icon, type IconName } from "../../components/icons.tsx";
+import { GameProgress, type Progress } from "./GameProgress.tsx";
 
 const OUTCOME_ICON: Record<Outcome, IconName> = { safe: "shieldCheck", narrow: "alertCircle", victim: "alert" };
 
@@ -11,11 +12,14 @@ export function GameEnding({
   scenario,
   choiceIds,
   result,
+  progress,
   onNext,
 }: {
   scenario: Scenario;
   choiceIds: string[];
   result: ScenarioResult;
+  /** 3本チャレンジ中だけ渡す（ヘッダー右端に「1 / 3」を出し、ランクは最後にまとめて発表する旨を添える） */
+  progress?: Progress;
   onNext: () => void;
 }) {
   const end = walkScenario(scenario, choiceIds).end;
@@ -26,6 +30,7 @@ export function GameEnding({
     <div className="game game-screen">
       <header className="game-header">
         <span className="game-header-title">{scenario.title}</span>
+        {progress && <GameProgress progress={progress} />}
       </header>
       <div className="game-body">
         <div className={`game-outcome game-outcome-${result.outcome}`}>
@@ -49,6 +54,9 @@ export function GameEnding({
             <span className="game-tile-label">相手にのった</span>
           </div>
         </div>
+        {progress && (
+          <p className="game-ending-note">ランクは{progress.total}本おわったあとにまとめて発表します。</p>
+        )}
       </div>
       <div className="game-footer">
         <button type="button" className="judge-button" onClick={onNext}>

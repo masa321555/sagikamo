@@ -4,6 +4,7 @@ import { DIFFICULTY_LABELS, channelLabelOf } from "../../../game/catalog.ts";
 import { gameHash } from "../../../game/route.ts";
 import type { Scenario } from "../../../game/types.ts";
 import { Icon } from "../../components/icons.tsx";
+import { GameProgress, type Progress } from "./GameProgress.tsx";
 
 // 電話のシナリオは「メッセージ」ではないので、説明とボタンの言い方を変える
 const PHONE_COPY = {
@@ -17,7 +18,16 @@ const MESSAGE_COPY = {
 // 台本には実在の機関名（警視庁、金融庁など）が出てくるので、「すべて架空」とは書かない。全シナリオで同じ文言にする
 const FICTION_NOTE = "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。";
 
-export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: () => void }) {
+export function GameIntro({
+  scenario,
+  progress,
+  onStart,
+}: {
+  scenario: Scenario;
+  /** 3本チャレンジ中だけ渡す（ヘッダー右端に「1 / 3」を出す） */
+  progress?: Progress;
+  onStart: () => void;
+}) {
   const copy = scenario.channel === "phone" ? PHONE_COPY : MESSAGE_COPY;
   return (
     <div className="game game-screen">
@@ -26,6 +36,7 @@ export function GameIntro({ scenario, onStart }: { scenario: Scenario; onStart: 
           <Icon name="chevronLeft" size={20} />
           やめる
         </a>
+        {progress && <GameProgress progress={progress} bar />}
       </header>
       <div className="game-body">
         <span className="game-chip">{scenario.category}</span>

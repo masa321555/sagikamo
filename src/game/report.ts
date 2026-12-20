@@ -1,4 +1,5 @@
-// 匿名集計の送信（成績画面の表示時に1回）。失敗しても画面には影響させない。
+// 匿名集計の送信（1本プレイは成績画面の表示時に1回、3本チャレンジはシナリオを1本終えるごとに1回）。
+// 送る内容はどちらも同じで、シナリオ1本分だけ。3本チャレンジの総合成績は送らない。失敗しても画面には影響させない。
 
 import { toAggregatePayload } from "./scoring.ts";
 import type { PlayLog, Scenario, ScenarioResult } from "./types.ts";

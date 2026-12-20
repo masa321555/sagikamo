@@ -1,4 +1,5 @@
 // 成績: ランク・点数・弱点タイプ・5つの心理の回数。採点は scoring.ts（クライアント側で完結）
+// 1本プレイの成績と、3本チャレンジの総合成績（シナリオ別が3行になる）の両方に使う
 
 import { useEffect, useRef } from "react";
 import { OUTCOME_DISPLAY, PSYCH_LABELS } from "../../../game/catalog.ts";
@@ -12,13 +13,20 @@ const OUTCOME_TAG: Record<Outcome, string> = {
   victim: "game-tag-red",
 };
 
-export function GameResultPage({
-  scenario,
-  result,
-  onShown,
-}: {
+export interface ResultEntry {
   scenario: Scenario;
   result: ScenarioResult;
+}
+
+export function GameResultPage({
+  entries,
+  challenge = false,
+  onShown,
+}: {
+  /** 採点したシナリオ（1本プレイは1件、3本チャレンジは出題順に3件） */
+  entries: ResultEntry[];
+  /** 3本チャレンジの総合成績として表示する */
+  challenge?: boolean;
   onShown: () => void;
 }) {
   const onShownRef = useRef(onShown);
@@ -27,8 +35,13 @@ export function GameResultPage({
     onShownRef.current();
   }, []);
 
-  const game = scoreGame([result]);
-  const counts = PSYCH_LABELS.map(([tag, label]) => ({ tag, label, n: result.tagCounts[tag] ?? 0 }));
+  const game = scoreGame(entries.map((e) => e.result));
+  // 心理別の回数は、全シナリオの合計
+  const counts = PSYCH_LABELS.map(([tag, label]) => ({
+    tag,
+    label,
+    n: entries.reduce((sum, e) => sum + (e.result.tagCounts[tag] ?? 0), 0),
+  }));
   const barMax = Math.max(3, ...counts.map((c) => c.n));
 
   return (
@@ -45,7 +58,7 @@ export function GameResultPage({
           </div>
         </div>
         <p className="game-rank-note">
-          今回の手口での結果です。手口は毎月変わるので、初めて見る手口は、サギカモで判定してください。
+          今回の{challenge ? `${entries.length}つの` : ""}手口での結果です。手口は毎月変わるので、初めて見る手口は、サギカモで判定してください。
         </p>
       </div>
 
@@ -72,16 +85,18 @@ export function GameResultPage({
       </div>
 
       <h3 className="section-title">シナリオ別</h3>
-      <div className="game-row game-row-static">
-        <span className="game-row-body">
-          <span className="game-row-title">{scenario.category}</span>
-        </span>
-        <span className={`game-tag ${OUTCOME_TAG[result.outcome]}`}>{OUTCOME_DISPLAY[result.outcome].short}</span>
-        <span className="game-row-rank">
-          <span className="sr-only">ランク </span>
-          {toRank(result.normalized)}
-        </span>
-      </div>
+      {entries.map(({ scenario, result }) => (
+        <div key={scenario.id} className="game-row game-row-static">
+          <span className="game-row-body">
+            <span className="game-row-title">{scenario.category}</span>
+          </span>
+          <span className={`game-tag ${OUTCOME_TAG[result.outcome]}`}>{OUTCOME_DISPLAY[result.outcome].short}</span>
+          <span className="game-row-rank">
+            <span className="sr-only">ランク </span>
+            {toRank(result.normalized)}
+          </span>
+        </div>
+      ))}
 
       <button type="button" className="judge-button game-soon-button" disabled>
         結果をシェアする（準備中）
@@ -90,9 +105,15 @@ export function GameResultPage({
         家族にも挑戦してもらう（準備中）
       </button>
 
-      <a className="button-secondary game-wide-link" href={gameHash(scenario.id)}>
-        もう一度プレイ
-      </a>
+      {challenge ? (
+        <a className="button-secondary game-wide-link" href={gameHash()}>
+          べつの手口もためす
+        </a>
+      ) : (
+        <a className="button-secondary game-wide-link" href={gameHash(entries[0].scenario.id)}>
+          もう一度プレイ
+        </a>
+      )}
       <p className="game-judge-link">
         <a href="#/">あやしいメッセージを判定する</a>
       </p>

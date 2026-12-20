@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { currentSpeaker, walkScenario } from "../../../game/play.ts";
 import type { Scenario } from "../../../game/types.ts";
 import { Icon } from "../../components/icons.tsx";
+import { GameProgress, type Progress } from "./GameProgress.tsx";
 
 const STEP_MS = 800;
 
@@ -15,12 +16,15 @@ function prefersReducedMotion(): boolean {
 export function GameChat({
   scenario,
   choiceIds,
+  progress,
   onChoose,
   onEnd,
   onQuit,
 }: {
   scenario: Scenario;
   choiceIds: string[];
+  /** 3本チャレンジ中だけ渡す（ヘッダー右端に「1 / 3」を出す） */
+  progress?: Progress;
   onChoose: (choiceId: string) => void;
   onEnd: () => void;
   onQuit: () => void;
@@ -77,7 +81,8 @@ export function GameChat({
 
   return (
     <div className="game game-chat">
-      <header className="game-header">
+      {/* 進捗を出すときは肩書きが省略されないよう、折り返しを許す */}
+      <header className={progress ? "game-header game-header-with-progress" : "game-header"}>
         <button type="button" className="game-header-action" onClick={onQuit}>
           中断
         </button>
@@ -90,6 +95,7 @@ export function GameChat({
           {isPhone && speaker && <span className="game-header-call">通話中</span>}
           {speaker?.role && <span className="game-header-role">{speaker.role}</span>}
         </span>
+        {progress && <GameProgress progress={progress} />}
       </header>
       <p className="game-practice-banner">
         <Icon name="shield" size={18} />
