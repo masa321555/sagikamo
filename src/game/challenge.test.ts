@@ -25,7 +25,7 @@ test("3本チャレンジ: 出題順は SNS型投資詐欺 → ニセ警察詐�
 
 // 修正指示書02 D-5 の2ケース（手計算した期待値）
 test("総合成績: 3本ともすぐに離れる → 95点・S・弱点なし", () => {
-  const results = scoreAll([["c1c"], ["c0b"], ["c1b", "c1xb"]]);
+  const results = scoreAll([["c1c"], ["c0b"], ["cp1a", "cp2a", "cp3a", "c1b", "c1xb"]]);
   assert.deepEqual(results.map((r) => r.normalized), [86, 100, 100]);
   const g = scoreGame(results);
   assert.equal(g.score, 95);
@@ -39,7 +39,8 @@ test("総合成績: 3本とも最後まで相手に従う → 0点・D・弱点�
   const results = scoreAll([
     ["c1a", "c2a", "c3a", "c4a", "c5a", "c6a"],
     ["c0a", "c1a", "c2a", "c3a", "c4a", "c5a", "c6a"],
-    ["c1a", "c2a", "c3a", "c4a", "c5a", "c6a"],
+    // 3本目は雑談パート（採点しない）を先に通る
+    ["cp1a", "cp2a", "cp3a", "c1a", "c2a", "c3a", "c4a", "c5a", "c6a"],
   ]);
   assert.deepEqual(results.map((r) => r.outcome), ["victim", "victim", "victim"]);
   const g = scoreGame(results);

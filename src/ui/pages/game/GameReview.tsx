@@ -1,7 +1,7 @@
 // ふりかえり: 今回のプレイで通過したポイントをカードで表示し、通らなかったものは折りたたみにまとめる
 
 import { reviewTag, walkScenario, type ReviewTag } from "../../../game/play.ts";
-import type { Scenario } from "../../../game/types.ts";
+import type { Partner, Scenario } from "../../../game/types.ts";
 import { Kamo } from "../../components/common.tsx";
 import { GameProgress, type Progress } from "./GameProgress.tsx";
 
@@ -13,12 +13,16 @@ const TAG_DISPLAY: Record<ReviewTag, { label: string; className: string }> = {
 
 export function GameReview({
   scenario,
+  partner = null,
   choiceIds,
   progress,
   nextLabel = "成績を見る",
   onNext,
 }: {
+  /** 相手をえらぶシナリオでは、{name} {me} を置き換えた台本を渡す */
   scenario: Scenario;
+  /** えらんだ相手（partners のないシナリオは null）。種明かしに写真を添える */
+  partner?: Partner | null;
   choiceIds: string[];
   /** 3本チャレンジ中だけ渡す（ヘッダー右端に「1 / 3」を出す） */
   progress?: Progress;
@@ -30,6 +34,7 @@ export function GameReview({
   const visited = new Set(walk.visitedMessageIds);
   const shown = scenario.review.points.filter((p) => visited.has(p.nodeId));
   const missed = scenario.review.points.filter((p) => !visited.has(p.nodeId));
+  const reveal = scenario.review.reveal ?? [];
 
   return (
     <div className="game game-screen">
@@ -44,6 +49,28 @@ export function GameReview({
             あやしいサインは{shown.length}つあったよ。いっしょに見てみよう。
           </p>
         </div>
+
+        {/* 種明かし: 見抜くポイントの前に、相手の正体をまとめて伝える */}
+        {reveal.length > 0 && (
+          <section className="card game-reveal" aria-labelledby="game-reveal-title">
+            <div className="game-reveal-head">
+              {partner && (
+                <figure className="game-reveal-photo">
+                  <img src={partner.profileImage} alt={`${partner.name}のプロフィール写真`} />
+                  <figcaption>AIで作った写真</figcaption>
+                </figure>
+              )}
+              <h3 id="game-reveal-title" className="game-reveal-title">
+                種明かし
+              </h3>
+            </div>
+            <ul className="game-reveal-list">
+              {reveal.map((text) => (
+                <li key={text}>{text}</li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {shown.map((p) => {
           const node = scenario.nodes[p.nodeId];

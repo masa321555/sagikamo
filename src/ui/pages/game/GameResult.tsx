@@ -43,6 +43,8 @@ export function GameResultPage({
     n: entries.reduce((sum, e) => sum + (e.result.tagCounts[tag] ?? 0), 0),
   }));
   const barMax = Math.max(3, ...counts.map((c) => c.n));
+  // 人物の写真が出るシナリオ（相手をえらぶシナリオ）を含む成績には、写真についての注記を出す
+  const hasPartnerPhotos = entries.some((e) => (e.scenario.partners?.length ?? 0) > 0);
 
   return (
     <div className="game">
@@ -117,6 +119,9 @@ export function GameResultPage({
       <p className="game-judge-link">
         <a href="#/">あやしいメッセージを判定する</a>
       </p>
+      {hasPartnerPhotos && (
+        <p className="game-photo-note">このシナリオに登場する人物の写真は、AIで作った架空のものです。</p>
+      )}
     </div>
   );
 }

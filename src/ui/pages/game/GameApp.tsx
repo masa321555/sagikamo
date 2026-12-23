@@ -1,8 +1,10 @@
 // 体験機能のコンテナ: ルートに応じて画面を出し分け、プレイ中の状態をメモリ上で持つ。
 // 遊び方は2つ: 手口をえらんで1本だけ（#/game/:id）と、おまかせで3本チャレンジ（#/game/challenge/:step）。
-// 状態（選んだ選択肢IDの配列）はどこにも保存しない。保存するのは終了時の成績だけ（storage.ts）。
+// 台本に partners があるシナリオは、導入とチャットのあいだに相手えらびとマッチングをはさむ。
+// 状態（選んだ選択肢IDの配列、えらんだ相手）はどこにも保存しない。保存するのは終了時の成績だけ（storage.ts）。
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { fillScenario, findPartner } from "../../../game/play.ts";
 import { CHALLENGE_LENGTH, challengeHash, gameHash, parseGameRoute } from "../../../game/route.ts";
 import { CHALLENGE_SCENARIO_IDS, getScenario } from "../../../game/scenarios/index.ts";
 import { scoreGame, scoreScenario, toRank } from "../../../game/scoring.ts";
@@ -11,6 +13,7 @@ import { postGameResult } from "../../../game/report.ts";
 import type { PlayLog, Scenario, ScenarioResult } from "../../../game/types.ts";
 import { GameTop } from "./GameTop.tsx";
 import { GameIntro } from "./GameIntro.tsx";
+import { GameMatch, GamePartnerSelect } from "./GamePartners.tsx";
 import { GameChat } from "./GameChat.tsx";
 import { GameEnding } from "./GameEnding.tsx";
 import { GameReview } from "./GameReview.tsx";
@@ -19,6 +22,8 @@ import "./game.css";
 
 interface Session {
   scenarioId: string;
+  /** えらんだ相手のID（相手をえらぶシナリオで、えらぶ前は null。ほかのシナリオは常に null） */
+  partnerId: string | null;
   choiceIds: string[];
   done: boolean;
 }
@@ -28,8 +33,12 @@ interface Challenge {
   finished: PlayLog[];
 }
 
-function toLog(scenario: Scenario, choiceIds: string[]): PlayLog {
-  return { scenarioId: scenario.id, scenarioVersion: scenario.version, choiceIds };
+type SubView = "partner" | "match" | "play" | "ending" | "review";
+
+function toLog(scenario: Scenario, session: Session): PlayLog {
+  const log: PlayLog = { scenarioId: scenario.id, scenarioVersion: scenario.version, choiceIds: session.choiceIds };
+  if (session.partnerId) log.partnerId = session.partnerId;
+  return log;
 }
 
 /** シナリオを1本終えたときの端末内保存（1本プレイ・3本チャレンジ共通。体験トップの各行のランクになる） */
@@ -56,33 +65,47 @@ export default function GameApp({ hash }: { hash: string }) {
 
   const active = session && scenario && session.scenarioId === scenario.id ? session : null;
   const finishedCount = challenge?.finished.length ?? 0;
+  // 相手をえらぶシナリオかどうかと、えらんだ相手
+  const needsPartner = (scenario?.partners?.length ?? 0) > 0;
+  const partner = scenario && active ? findPartner(scenario, active.partnerId) : null;
+  // えらんだ相手の名前と一人称を差し込んだ台本。画面に出す文はすべてここから読む
+  const played = useMemo(() => (scenario ? fillScenario(scenario, partner) : null), [scenario, partner]);
+
+  const introHash = step !== null ? challengeHash(step) : scenario ? gameHash(scenario.id) : gameHash();
+  const isPreEnd = route.view === "partner" || route.view === "match" || route.view === "play";
 
   // 状態なしで途中の画面に来た場合の戻し先を決める
   let redirect: string | null = null;
   if (route.challenge === "result") {
     // 総合成績: 3本とも終えていなければ体験トップへ
     if (finishedCount !== CHALLENGE_LENGTH) redirect = gameHash();
-  } else if (step !== null) {
-    // 3本チャレンジ: 途中経過がなければ、どの画面でも体験トップへ戻す（再開はできない）
-    if (!scenario) redirect = gameHash();
-    else if (route.view === "intro") {
-      if (step > 1 && finishedCount !== step - 1) redirect = gameHash();
-    } else if (route.view === "play") {
-      if (active?.done && finishedCount === step) redirect = challengeHash(step, "ending");
-      else if (!active || finishedCount !== step - 1) redirect = gameHash();
-    } else if (!active?.done || finishedCount !== step) {
-      redirect = gameHash();
-    }
   } else if (route.view !== "top" && !scenario) {
     // 知らないシナリオは体験トップへ
     redirect = gameHash();
-  } else if (scenario && route.view === "play" && !active) {
-    // 1本プレイ: 状態なしで play 以降に来た場合は導入へ
-    redirect = gameHash(scenario.id);
-  } else if (scenario && route.view === "play" && active?.done) {
-    redirect = gameHash(scenario.id, "ending");
-  } else if (scenario && (route.view === "ending" || route.view === "review" || route.view === "result") && !active?.done) {
-    redirect = gameHash(scenario.id);
+  } else if (scenario && step !== null) {
+    // 3本チャレンジ: 途中経過がなければ、どの画面でも体験トップへ戻す（再開はできない）
+    if (route.view === "intro") {
+      if (step > 1 && finishedCount !== step - 1) redirect = gameHash();
+    } else if (isPreEnd) {
+      if (route.view === "play" && active?.done && finishedCount === step) redirect = challengeHash(step, "ending");
+      else if (!active || active.done || finishedCount !== step - 1) redirect = gameHash();
+    } else if (!active?.done || finishedCount !== step) {
+      redirect = gameHash();
+    }
+  } else if (scenario && isPreEnd) {
+    // 1本プレイ: 状態なしで導入より先に来た場合は導入へ
+    if (route.view === "play" && active?.done) redirect = gameHash(scenario.id, "ending");
+    else if (!active) redirect = introHash;
+  } else if (scenario && route.view !== "top" && route.view !== "intro" && !active?.done) {
+    redirect = introHash;
+  }
+  // 相手えらび・マッチングは、相手をえらぶシナリオだけの画面。相手がえらばれていないままチャット以降へは進めない
+  if (!redirect && scenario && active) {
+    if (route.view === "partner" && !needsPartner) redirect = introHash;
+    else if (route.view === "match" && !partner) redirect = introHash;
+    else if (needsPartner && !partner && (route.view === "play" || route.view === "ending" || route.view === "review" || route.view === "result")) {
+      redirect = introHash;
+    }
   }
   useEffect(() => {
     if (redirect) location.replace(redirect);
@@ -97,7 +120,7 @@ export default function GameApp({ hash }: { hash: string }) {
   }, [route.view]);
 
   const log: PlayLog | null = useMemo(
-    () => (active && scenario ? toLog(scenario, active.choiceIds) : null),
+    () => (active && scenario ? toLog(scenario, active) : null),
     [active, scenario],
   );
   const result = useMemo(
@@ -133,11 +156,10 @@ export default function GameApp({ hash }: { hash: string }) {
     );
   }
 
-  if (route.view === "top" || !scenario) return <GameTop />;
+  if (route.view === "top" || !scenario || !played) return <GameTop />;
 
   const progress = step !== null ? { step, total: CHALLENGE_LENGTH } : undefined;
-  const hashFor = (sub: "play" | "ending" | "review") =>
-    step !== null ? challengeHash(step, sub) : gameHash(scenario.id, sub);
+  const hashFor = (sub: SubView) => (step !== null ? challengeHash(step, sub) : gameHash(scenario.id, sub));
 
   if (route.view === "intro") {
     return (
@@ -148,24 +170,45 @@ export default function GameApp({ hash }: { hash: string }) {
           // 1本目を始めるとき（と、1本プレイを始めるとき）は、3本チャレンジの途中経過を新しくする
           if (step === 1) setChallenge({ finished: [] });
           else if (step === null) setChallenge(null);
-          setSession({ scenarioId: scenario.id, choiceIds: [], done: false });
-          // 履歴を置き換えて進む（チャット中に戻る操作をすると体験トップへ戻る）
-          location.replace(hashFor("play"));
+          setSession({ scenarioId: scenario.id, partnerId: null, choiceIds: [], done: false });
+          // 履歴を置き換えて進む（プレイ中に戻る操作をすると体験トップへ戻る）
+          location.replace(hashFor(needsPartner ? "partner" : "play"));
         }}
       />
     );
   }
 
-  if (route.view === "play" && active) {
+  if (!active) return null;
+
+  if (route.view === "partner") {
+    return (
+      <GamePartnerSelect
+        scenario={scenario}
+        progress={progress}
+        onSelect={(partnerId) => {
+          // 相手をえらび直した場合に備えて、やり取りは最初からにする
+          setSession({ ...active, partnerId, choiceIds: [] });
+          location.replace(hashFor("match"));
+        }}
+      />
+    );
+  }
+  if (route.view === "match") {
+    if (!partner) return null;
+    return <GameMatch partner={partner} progress={progress} onNext={() => location.replace(hashFor("play"))} />;
+  }
+
+  if (route.view === "play") {
     return (
       <GameChat
-        scenario={scenario}
+        scenario={played}
+        partner={partner}
         choiceIds={active.choiceIds}
         progress={progress}
         onChoose={(choiceId) => setSession({ ...active, choiceIds: [...active.choiceIds, choiceId] })}
         onEnd={() => {
           const finished = { ...active, done: true };
-          const finishedLog = toLog(scenario, finished.choiceIds);
+          const finishedLog = toLog(scenario, finished);
           const r = scoreScenario(scenario, finishedLog);
           saveScenarioResult(scenario, r);
           if (step !== null && challenge) {
@@ -184,12 +227,12 @@ export default function GameApp({ hash }: { hash: string }) {
     );
   }
 
-  if (!active || !log || !result) return null;
+  if (!log || !result) return null;
 
   if (route.view === "ending") {
     return (
       <GameEnding
-        scenario={scenario}
+        scenario={played}
         choiceIds={active.choiceIds}
         result={result}
         progress={progress}
@@ -201,7 +244,8 @@ export default function GameApp({ hash }: { hash: string }) {
     const isLast = step === CHALLENGE_LENGTH;
     return (
       <GameReview
-        scenario={scenario}
+        scenario={played}
+        partner={partner}
         choiceIds={active.choiceIds}
         progress={progress}
         nextLabel={step !== null && !isLast ? `次のシナリオへ（${step + 1} / ${CHALLENGE_LENGTH}）` : "成績を見る"}

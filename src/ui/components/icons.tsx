@@ -24,6 +24,7 @@ export type IconName =
   | "clock"
   | "shield"
   | "shieldCheck"
+  | "heart"
   | "close";
 
 const PATHS: Record<IconName, JSX.Element> = {
@@ -134,6 +135,9 @@ const PATHS: Record<IconName, JSX.Element> = {
       <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
       <polyline points="9 12 11 14 15 10" />
     </>
+  ),
+  heart: (
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
   ),
   close: (
     <>

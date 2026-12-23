@@ -87,6 +87,9 @@ npm run deploy          # ビルド＆Cloudflareへデプロイ
 
 - フラグ: `VITE_FEATURE_GAME=1`（ビルド時の環境変数）。`npm run deploy:staging` と `npm run dev:game` で有効になります。
 - 画面: `#/game`（体験トップ）→ 導入 → チャット → 結末 → ふりかえり → 成績。フッターは「判定／マップ／体験／図鑑／相談」の5タブになります。
+  台本に `partners` があるシナリオ（SNS型ロマンス詐欺）は、導入のあとに相手えらび（`…/partner`）とマッチング（`…/match`）をはさみます。
+  文中の `{name}` `{me}` はえらんだ相手の名前と一人称に置き換わり、`prologue: true` の選択（雑談パート）は採点にも回数にも数えません。
+  ヘッダーの親密度メーターは演出で、採点には使いません。
 - 遊び方は2つ: 手口をえらんで1本だけ（`#/game/:id`）と、おまかせで3本チャレンジ（`#/game/challenge/1`〜`3`、総合成績は `#/game/challenge/result`）。
   3本チャレンジは出題順が固定で、途中経過は保存しません（中断・戻る操作で体験トップへ戻り、再開はできません）。
 - 台本: `src/game/scenarios/*.json`（文面は人間が管理）。`npm run validate:scenarios` で検証します。
@@ -94,7 +97,15 @@ npm run deploy          # ビルド＆Cloudflareへデプロイ
 - 採点: `src/game/scoring.ts`（端末内で完結）。単体テストは `npm run test`。
 - 保存: 成績は端末内（localStorage の `sagikamo.game.v1`）のみ。プレイ内容はサーバーに保存しません。
   3本チャレンジの総合成績は同じキーの `challenge` に〔ランク／点数／プレイ日時〕だけを持ち、サーバーへは送りません
-  （集計APIへ送るのは、1本プレイと同じくシナリオ1本分ずつ）。
+  （集計APIへ送るのは、1本プレイと同じくシナリオ1本分ずつ）。えらんだ相手は端末内に保存しません。
 - 匿名集計: `POST /api/game/result`。KV `GAME_KV`（テスト環境にだけ紐づけ）に
-  〔シナリオ×選択肢／結末／ランク〕の件数だけを加算します。本番には紐づけがないため404になります。
+  〔シナリオ×相手ID／選択肢／結末／ランク〕の件数だけを加算します。本番には紐づけがないため404になります。
+  相手IDは台本の `partners` にある分類ID（`aoi` など）で、プレイした人の情報ではありません。
   件数の確認: `npx wrangler kv key list --binding GAME_KV --env staging --remote`
+- 登場人物の写真: `src/game/public/game/partners/` の人物写真4枚（`aoi-profile.jpg` `aoi-selfie.jpg` `minami-profile.jpg` `minami-selfie.jpg`）は、
+  すべてAIで生成した実在しない人物です（2026年12月に生成。720×1080。これより大きな版は置きません）。
+  - 体験機能の中だけで使います。OGP画像、シェア画像、ストアや告知用の画像には使いません。
+  - `public/` には置きません。`public/` は機能フラグが無効のビルド（本番）にもそのまま入るためです。
+    `src/server/game_public.ts` が、フラグが有効なとき（`npm run dev:game` と `npm run deploy:staging`）だけ `/game/partners/…` として配信・出力します。
+  - 人物の写っていない写真2枚（`photo-morning.jpg`＝朝の景色、`photo-lunch.jpg`＝昼食）は未受領です。同じフォルダに置けば表示されます。
+    ファイルがない間は、同じ大きさ（横4:縦3）の無地の枠を表示します。

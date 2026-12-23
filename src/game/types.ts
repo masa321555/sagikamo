@@ -28,6 +28,8 @@ export interface Choice {
   action: ActionType;
   /** score < 0 の選択肢には必須 */
   tag?: PsychTag;
+  /** 親密度メーターの増分（0〜100の合計で表示。採点には使わない） */
+  affinity?: number;
 }
 
 export interface MessageNode {
@@ -36,13 +38,19 @@ export interface MessageNode {
   from: 'scammer' | 'other' | 'system';
   /** from が other のときの表示名 */
   name?: string;
-  /** 1要素＝1吹き出し。順番に表示する */
+  /** 1要素＝1吹き出し。順番に表示する。{name}＝えらんだ相手の名前、{me}＝相手の一人称に置き換える */
   texts: string[];
+  /** texts をすべて表示したあとに届く画像。キーは partner.profile / partner.selfie / Scenario.assets のキー */
+  images?: string[];
+  /** この場面から画面の見た目を切り替える（app＝マッチングアプリ風、line＝メッセージアプリ風） */
+  scene?: Scene;
   next: string;
 }
 
 export interface ChoiceNode {
   type: 'choice';
+  /** 採点しない雑談パート。選択肢はすべて0点で、えらんだ回数にも数えない */
+  prologue?: boolean;
   choices: Choice[];
 }
 
@@ -51,6 +59,25 @@ export interface EndNode {
   outcome: Outcome;
   /** 結末のナレーション */
   text: string;
+}
+
+export type Scene = 'app' | 'line';
+
+/** えらべる相手（ロマンス詐欺など、相手をえらんで始めるシナリオ用） */
+export interface Partner {
+  id: string;
+  name: string;
+  age: number;
+  job: string;
+  /** プロフィールカードのひとこと */
+  bio: string;
+  interests: string[];
+  /** 台本の {me} に入る一人称（私／僕 など） */
+  firstPerson: string;
+  profileImage: string;
+  selfieImage: string;
+  /** カードで顔の大きさをそろえるための拡大率（1＝そのまま） */
+  profileZoom?: number;
 }
 
 export type ScenarioNode = MessageNode | ChoiceNode | EndNode;
@@ -79,9 +106,17 @@ export interface Scenario {
   scammer: { name: string; role: string };
   /** 台本の元にした公開事例。ふりかえりの最後に「参考」として表示する */
   reference?: { title: string; url: string };
+  /** えらべる相手。あると、導入のあとに相手えらびとマッチングの画面をはさむ */
+  partners?: Partner[];
+  /** images で使う共通画像（キー → パス） */
+  assets?: Record<string, string>;
+  /** 最初の画面の見た目。なければ line */
+  startScene?: Scene;
   startNodeId: string;
   nodes: Record<string, ScenarioNode>;
   review: {
+    /** ふりかえりの最初に見せる種明かし。{name} {me} を置き換える */
+    reveal?: string[];
     points: ReviewPoint[];
     /** 実際に同じ状況になったときの行動 */
     advice: string;
@@ -94,6 +129,8 @@ export interface Scenario {
 export interface PlayLog {
   scenarioId: string;
   scenarioVersion: number;
+  /** えらんだ相手のID（partners があるシナリオのみ） */
+  partnerId?: string;
   /** 選んだ選択肢のIDを順番に */
   choiceIds: string[];
 }
@@ -106,8 +143,10 @@ export interface ScenarioResult {
   rawScore: number;
   /** 0〜100 */
   normalized: number;
-  /** 終了までに答えた選択の回数（少ないほど早く気づいた） */
+  /** 終了までに答えた選択の回数（雑談パートは数えない） */
   turns: number;
+  /** 親密度メーターの最終値（0〜100） */
+  affinity: number;
   tagCounts: Partial<Record<PsychTag, number>>;
   actionCounts: Partial<Record<ActionType, number>>;
 }

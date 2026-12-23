@@ -4,6 +4,12 @@
   --red-bg: #fdecea;
   --red-border: #d9776c;
   --red-text: #8f1d14;
+  /* マッチングアプリ風の場面（相手えらび〜アプリ内のやり取り）のアクセント色。実在のアプリの配色には似せない。
+     白文字とのコントラスト比 7:1 以上、薄い背景の上の本文色とも 4.5:1 以上 */
+  --app-accent: #9a3d1d;
+  --app-accent-dark: #6f2a12;
+  --app-bg: #fbf1ea;
+  --app-border: #e7c9b8;
 }
 
 .game-title { margin: 0 0 8px; font-size: 1.5rem; font-weight: 800; color: var(--navy); line-height: 1.4; }
@@ -190,3 +196,101 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
 .game-wide-link { display: flex; justify-content: center; margin-top: 12px; min-height: 48px; }
 .game-judge-link { text-align: center; margin: 14px 0 8px; }
 .game-judge-link a { display: inline-block; padding: 10px 8px; color: var(--navy); font-weight: 700; }
+
+/* ==== 相手をえらぶシナリオ（相手えらび・マッチング・親密度・画像つきメッセージ・種明かし） ==== */
+
+/* 見た目の切り替え: app＝マッチングアプリ風（暖色）、line＝メッセージアプリ風（これまでのチャット画面のまま） */
+.game-scene-app .game-header { background: var(--app-accent); }
+.game-scene-app.game-chat, .game-scene-app.game-screen { background: var(--app-bg); }
+.game-scene-app .game-footer { background: var(--app-bg); }
+.game-scene-app .judge-button { background: var(--app-accent); }
+/* 配色の切り替えは0.3秒でなめらかに。動きを減らす設定の端末では、すぐに切り替える */
+@media (prefers-reduced-motion: no-preference) {
+  .game-chat .game-header, .game-chat { transition: background-color 0.3s; }
+}
+/* 自分の吹き出しは、送った時点の場面の色のまま残す */
+.chat-bubble-me-app { background: var(--app-accent); border-color: var(--app-accent); }
+
+/* ヘッダーの「練習モード」表示（相手えらび・マッチング） */
+.game-practice-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 8px;
+  background: var(--amber-bg); color: var(--amber-text); font-size: 1rem; font-weight: 700; white-space: nowrap;
+}
+
+/* 相手えらび: カードを2列に並べる（人数が増えても同じ並べ方） */
+.partner-grid { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.partner-grid li { display: flex; min-width: 0; }
+.partner-card {
+  display: flex; flex-direction: column; width: 100%; padding: 0; overflow: hidden; text-align: left; cursor: pointer;
+  background: #fff; color: var(--text); border: 1.5px solid var(--app-accent); border-radius: 14px;
+  font-family: inherit; font-size: 1rem; line-height: 1.5; box-shadow: 0 1px 3px rgba(111, 42, 18, 0.2);
+}
+.partner-card:active { transform: scale(0.98); box-shadow: none; background: var(--app-bg); }
+/* 写真は横4:縦3で切り抜く。顔の大きさは profileZoom（拡大率）でそろえ、顔が切れない位置を中心にする */
+.partner-photo { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: var(--low-bg); }
+.partner-photo img {
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; transform-origin: 50% 30%;
+}
+.partner-card-body { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.partner-name { font-size: 1.125rem; font-weight: 800; color: var(--app-accent-dark); }
+.partner-job { color: var(--text-sub); overflow-wrap: anywhere; }
+.partner-bio { overflow-wrap: anywhere; }
+.partner-interests { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.partner-interest { padding: 1px 8px; border-radius: 8px; background: var(--app-bg); color: var(--app-accent-dark); border: 1px solid var(--app-border); }
+
+/* マッチング */
+.game-match-body { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.game-match-title { margin: 0 0 20px; font-size: 1.875rem; font-weight: 800; color: var(--app-accent-dark); line-height: 1.3; }
+.game-match-photo {
+  display: block; width: 168px; height: 168px; overflow: hidden; border-radius: 50%;
+  border: 4px solid #fff; box-shadow: 0 0 0 3px var(--app-accent); background: var(--low-bg);
+}
+.game-match-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.game-match-name { margin: 16px 0 4px; font-size: 1.375rem; font-weight: 800; color: var(--app-accent-dark); }
+.game-match-text { margin: 0; font-size: 1.0625rem; }
+/* 表示時の演出は0.5秒。動きを減らす設定の端末では出さない */
+@media (prefers-reduced-motion: no-preference) {
+  .game-match-photo { animation: game-match-pop 0.5s ease-out both; }
+  .game-match-title, .game-match-name, .game-match-text { animation: game-match-fade 0.5s ease-out both; }
+}
+@keyframes game-match-pop { from { transform: scale(0.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes game-match-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* チャットのヘッダー（相手をえらぶシナリオ）: 写真・名前・親密度メーター・進捗を1行に収める */
+.game-header-partner { gap: 8px; }
+.game-header-partner .game-header-who { flex: 1; }
+.game-header-partner .game-header-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-avatar-photo { overflow: hidden; background: var(--low-bg); border: 2px solid #fff; }
+.game-avatar-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.game-affinity { display: inline-flex; flex-direction: column; flex-shrink: 0; line-height: 1.25; }
+.game-affinity-label { display: inline-flex; align-items: center; gap: 4px; font-size: 1rem; font-weight: 700; }
+.game-affinity-row { display: inline-flex; align-items: center; gap: 6px; }
+.game-affinity-track { width: 44px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.3); overflow: hidden; }
+.game-affinity-fill { display: block; height: 100%; border-radius: 4px; background: #f5c56b; }
+.game-affinity-value { min-width: 2.7em; font-size: 1rem; font-weight: 800; text-align: right; }
+.game-header-partner .game-progress { margin-left: 0; }
+
+/* 相手から届いた画像。枠の大きさを先に決めておき、ファイルがない場合も同じ大きさの無地の枠を出す */
+.chat-image {
+  display: block; width: min(220px, 72%); aspect-ratio: 4 / 3; overflow: hidden;
+  background: #dfe6ee; border: 1px solid var(--border); border-radius: 4px 16px 16px 16px;
+}
+.chat-image-portrait { width: min(180px, 60%); aspect-ratio: 2 / 3; }
+.chat-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ふりかえりの種明かし */
+.game-reveal { border: 2px solid var(--navy); }
+.game-reveal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.game-reveal-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--navy); }
+.game-reveal-photo { flex-shrink: 0; margin: 0; text-align: center; }
+.game-reveal-photo img {
+  display: block; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; object-fit: cover; object-position: 50% 22%;
+  background: var(--low-bg);
+}
+.game-reveal-photo figcaption { margin-top: 2px; font-size: 1rem; line-height: 1.3; color: var(--text-sub); white-space: nowrap; }
+.game-reveal-list { margin: 0; padding-left: 1.2em; }
+.game-reveal-list li { margin-bottom: 6px; }
+.game-reveal-list li:last-child { margin-bottom: 0; }
+
+/* 成績の下部に出す、写真についての注記 */
+.game-photo-note { margin: 4px 0 12px; font-size: 1rem; color: var(--text-sub); text-align: center; }

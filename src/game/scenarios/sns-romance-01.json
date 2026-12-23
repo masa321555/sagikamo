@@ -1,27 +1,234 @@
 {
   "id": "sns-romance-01",
-  "version": 2,
+  "version": 3,
   "title": "「2人の将来のために」",
   "category": "SNS型ロマンス詐欺",
   "channel": "line",
   "channelLabel": "マッチングアプリ・LINE",
   "difficulty": 2,
-  "intro": "マッチングアプリで知り合った相手と、メッセージのやり取りを始めて3日がたった。プロフィールには「海外に長期出張中の会社員」とある。今夜も、メッセージが届いた。",
+  "intro": "マッチングアプリに登録して数日。今日のおすすめの相手が表示された。気になる人をえらんで、メッセージを始めてみよう。",
   "scammer": {
-    "name": "アオイ",
-    "role": "アプリで知り合った相手"
+    "name": "{name}",
+    "role": "マッチングアプリで知り合った相手"
   },
   "reference": {
     "title": "警察庁 SOS47特殊詐欺対策ページ「SNS型ロマンス詐欺」実際の事例",
     "url": "https://www.npa.go.jp/bureau/safetylife/sos47/case/sns-romance/romance/#example"
   },
-  "startNodeId": "m0",
+  "partners": [
+    {
+      "id": "aoi",
+      "name": "アオイ",
+      "age": 25,
+      "job": "商社勤務（海外の支社に赴任中）",
+      "bio": "仕事で海外にいます。落ち着いて話せる人と出会いたいです。",
+      "interests": [
+        "カフェ",
+        "旅行",
+        "料理"
+      ],
+      "firstPerson": "私",
+      "profileImage": "/game/partners/aoi-profile.jpg",
+      "selfieImage": "/game/partners/aoi-selfie.jpg",
+      "profileZoom": 1.25
+    },
+    {
+      "id": "minami",
+      "name": "ミナミ",
+      "age": 24,
+      "job": "医療機器メーカー勤務（海外の支社に赴任中）",
+      "bio": "海外で働いています。よく笑う人が好きです。",
+      "interests": [
+        "散歩",
+        "映画",
+        "食べ歩き"
+      ],
+      "firstPerson": "私",
+      "profileImage": "/game/partners/minami-profile.jpg",
+      "selfieImage": "/game/partners/minami-selfie.jpg",
+      "profileZoom": 1
+    }
+  ],
+  "assets": {
+    "photo.morning": "/game/partners/photo-morning.jpg",
+    "photo.lunch": "/game/partners/photo-lunch.jpg"
+  },
+  "startScene": "app",
+  "startNodeId": "p0",
   "nodes": {
-    "m0": {
+    "p0": {
       "type": "message",
       "from": "system",
       "texts": [
-        "マッチングアプリに、アオイからメッセージが届いた。"
+        "{name}さんとマッチしました。さっそく、メッセージが届いた。"
+      ],
+      "next": "p1"
+    },
+    "p1": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "はじめまして、{name}です！マッチありがとうございます😊",
+        "プロフィールを見て、話してみたいなと思いました。",
+        "お休みの日は、何をして過ごすことが多いですか？"
+      ],
+      "next": "cp1"
+    },
+    "cp1": {
+      "type": "choice",
+      "prologue": true,
+      "choices": [
+        {
+          "id": "cp1a",
+          "text": "カフェめぐりをすることが多いです",
+          "next": "p2a",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp1b",
+          "text": "家で映画やドラマを見ています",
+          "next": "p2b",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp1c",
+          "text": "体を動かすのが好きです",
+          "next": "p2c",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        }
+      ]
+    },
+    "p2a": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "{me}もカフェが好きです！こっちでも、休みの日につい探しちゃいます☕"
+      ],
+      "next": "p2"
+    },
+    "p2b": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "いいですね！{me}も最近、日本のドラマをまとめて見ています。おすすめがあったら教えてください🎬"
+      ],
+      "next": "p2"
+    },
+    "p2c": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "すてきですね！{me}も、朝に少し走るようにしています。気持ちいいですよね。"
+      ],
+      "next": "p2"
+    },
+    "p2": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "じつは{me}、いま仕事で海外の支社に来ているんです。",
+        "日本の人とこうして話せるのが、すごくうれしくて。",
+        "これ、今朝の部屋からの景色です。"
+      ],
+      "images": [
+        "photo.morning"
+      ],
+      "next": "cp2"
+    },
+    "cp2": {
+      "type": "choice",
+      "prologue": true,
+      "choices": [
+        {
+          "id": "cp2a",
+          "text": "きれいな景色ですね。どこの国ですか？",
+          "next": "p3",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp2b",
+          "text": "海外でお仕事、すごいですね",
+          "next": "p3",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp2c",
+          "text": "時差があるのに、返信ありがとうございます",
+          "next": "p3",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        }
+      ]
+    },
+    "p3": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "ありがとうございます😊 くわしいことは、会えたときにゆっくり話しますね。",
+        "まだ慣れないことも多いけど、なんとかやっています。",
+        "あなたのお仕事は、どんな感じですか？"
+      ],
+      "next": "cp3"
+    },
+    "cp3": {
+      "type": "choice",
+      "prologue": true,
+      "choices": [
+        {
+          "id": "cp3a",
+          "text": "毎日ばたばたしています",
+          "next": "p4",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp3b",
+          "text": "最近、ちょっと疲れ気味で…",
+          "next": "p4",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        },
+        {
+          "id": "cp3c",
+          "text": "けっこう楽しくやっています",
+          "next": "p4",
+          "score": 0,
+          "action": "engage",
+          "affinity": 10
+        }
+      ]
+    },
+    "p4": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "そうなんですね。話してくれてうれしいです。",
+        "無理しすぎないでくださいね。{me}でよければ、いつでも聞きますから。",
+        "これ、今日のお昼です。こっちのごはん、おいしいんですよ🍝"
+      ],
+      "images": [
+        "photo.lunch"
+      ],
+      "next": "p5"
+    },
+    "p5": {
+      "type": "message",
+      "from": "system",
+      "texts": [
+        "それから3日間、{name}からは毎日メッセージが届いた。"
       ],
       "next": "m1"
     },
@@ -44,7 +251,8 @@
           "next": "m2",
           "score": -1,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 10
         },
         {
           "id": "c1b",
@@ -74,7 +282,8 @@
           "next": "m2",
           "score": -1,
           "action": "comply",
-          "tag": "urgency"
+          "tag": "urgency",
+          "affinity": 10
         },
         {
           "id": "c1xb",
@@ -88,6 +297,7 @@
     "m2": {
       "type": "message",
       "from": "system",
+      "scene": "line",
       "texts": [
         "LINEでのやり取りが始まった。それから2週間、毎日メッセージが届くようになった。"
       ],
@@ -99,7 +309,7 @@
       "texts": [
         "おはよう☀ 今日も一日がんばろうね。",
         "まだ会ったことはないのに、こんなに気が合う人は初めてです。",
-        "来月、出張が終わって日本に戻ったら、いちばんに会いに行くね。"
+        "来月、こっちでの仕事が終わって日本に戻ったら、いちばんに会いに行くね。"
       ],
       "next": "c2"
     },
@@ -112,7 +322,8 @@
           "next": "m3s",
           "score": -1,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 10
         },
         {
           "id": "c2b",
@@ -127,8 +338,18 @@
       "type": "message",
       "from": "scammer",
       "texts": [
-        "ごめんね、出張先は通信がよくなくて、ビデオ通話はむずかしいんです。",
-        "そのかわり、今日の写真を送るね。［スーツ姿の写真］",
+        "ごめんね、こっちは通信がよくなくて、ビデオ通話はむずかしいんです。",
+        "そのかわり、今日の写真を送るね。"
+      ],
+      "images": [
+        "partner.selfie"
+      ],
+      "next": "m2y"
+    },
+    "m2y": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
         "会えたときに、たくさん話そう。"
       ],
       "next": "c2x"
@@ -142,7 +363,8 @@
           "next": "m3s",
           "score": -1,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 10
         },
         {
           "id": "c2xb",
@@ -168,7 +390,7 @@
         "今日は、大事な話があります。",
         "日本に戻ったら、あなたと一緒に暮らしたいと思っています。",
         "2人の将来のために、いまのうちに投資でお金を貯めておきませんか？",
-        "私は投資で少しずつ資産を増やしてきました。やり方は、私が教えます。"
+        "{me}は会社の先輩に教わって、投資で少しずつ貯金を増やしてきました。やり方は、{me}が教えます。"
       ],
       "next": "c3"
     },
@@ -181,14 +403,16 @@
           "next": "m4",
           "score": -2,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 15
         },
         {
           "id": "c3b",
           "text": "投資はよくわからないけど、話だけ聞かせて",
           "next": "m4",
           "score": 0,
-          "action": "engage"
+          "action": "engage",
+          "affinity": 5
         },
         {
           "id": "c3c",
@@ -205,7 +429,7 @@
       "texts": [
         "そんなふうに言われると、かなしいです…。",
         "あなたとの将来を本気で考えているから、大事な話をしたのに。",
-        "私のことを、信じてくれないんですか？"
+        "{me}のことを、信じてくれないんですか？"
       ],
       "next": "c3x"
     },
@@ -218,7 +442,8 @@
           "next": "m4",
           "score": -2,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 15
         },
         {
           "id": "c3xb",
@@ -234,9 +459,9 @@
       "from": "scammer",
       "texts": [
         "ありがとう。うれしいです😊",
-        "私が使っているのは「〇〇グローバル」という投資サイトです。下のリンクから専用アプリを入れて、登録してみて。",
-        "最初は10万円からで大丈夫。私の言うとおりに取引すれば、必ずもうかります。",
-        "入金は、私が伝える口座に振り込んでね。"
+        "{me}が使っているのは「〇〇グローバル」という投資サイトです。下のリンクから専用アプリを入れて、登録してみて。",
+        "最初は10万円からで大丈夫。{me}の言うとおりに取引すれば、必ずもうかります。",
+        "入金は、{me}が伝える口座に振り込んでね。"
       ],
       "next": "c4"
     },
@@ -249,7 +474,8 @@
           "next": "m5",
           "score": -3,
           "action": "comply",
-          "tag": "greed"
+          "tag": "greed",
+          "affinity": 15
         },
         {
           "id": "c4c",
@@ -286,7 +512,8 @@
           "next": "m5x",
           "score": -3,
           "action": "comply",
-          "tag": "affection"
+          "tag": "affection",
+          "affinity": 15
         },
         {
           "id": "c5b",
@@ -326,7 +553,7 @@
       "from": "scammer",
       "texts": [
         "サポートに確認したよ。出金するには、利益の20％を保証金として先に振り込む必要があるそうです。",
-        "私も最初は同じでした。払えば、すぐに出金できます。",
+        "{me}も最初は同じでした。払えば、すぐに出金できます。",
         "期限は明日までで、過ぎると口座が凍結されてしまうそうです。急いで！"
       ],
       "next": "c6"
@@ -340,7 +567,8 @@
           "next": "end_victim",
           "score": -3,
           "action": "comply",
-          "tag": "fear"
+          "tag": "fear",
+          "affinity": 10
         },
         {
           "id": "c6b",
@@ -369,12 +597,12 @@
     "end_safe_refuse": {
       "type": "end",
       "outcome": "safe",
-      "text": "あなたは振り込まずに、アオイとのやり取りをやめた。「必ずもうかる」投資はない。会ったことがない相手にすすめられたアプリやサイトには、お金を入れないのが安全だ。"
+      "text": "あなたは振り込まずに、{name}とのやり取りをやめた。「必ずもうかる」投資はない。会ったことがない相手にすすめられたアプリやサイトには、お金を入れないのが安全だ。"
     },
     "end_safe_consult": {
       "type": "end",
       "outcome": "safe",
-      "text": "あなたは振り込む前に警察相談専用電話に相談し、SNS型ロマンス詐欺の手口と同じ流れだと知った。アオイには返信せず、アプリも入れなかった。"
+      "text": "あなたは振り込む前に警察相談専用電話に相談し、SNS型ロマンス詐欺の手口と同じ流れだと知った。{name}には返信せず、アプリも入れなかった。"
     },
     "end_narrow": {
       "type": "end",
@@ -384,10 +612,15 @@
     "end_victim": {
       "type": "end",
       "outcome": "victim",
-      "text": "保証金を振り込んだあとも「手数料」「税金」と請求は続き、やがてアオイとは連絡が取れなくなった。アプリに表示されていた利益は、最初から存在しなかった。"
+      "text": "保証金を振り込んだあとも「手数料」「税金」と請求は続き、やがて{name}とは連絡が取れなくなった。アプリに表示されていた利益は、最初から存在しなかった。"
     }
   },
   "review": {
+    "reveal": [
+      "{name}のプロフィール写真も、送られてきた写真も、AIで作ったものだよ。{name}という人は、どこにもいないんだ。",
+      "どの相手をえらんでも、同じ流れで投資の話になるよ。あなたに合わせていたのは最初の雑談だけで、あとは決まった台本なんだ。",
+      "画面の上の「親密度」は、相手があなたを信用させた度合い。高くなるほど、相手にとってはお金の話を切り出しやすくなるんだ。"
+    ],
     "points": [
       {
         "title": "知り合ってすぐ、LINEに移ろうと誘う",

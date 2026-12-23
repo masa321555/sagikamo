@@ -2,12 +2,14 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { devApiPlugin } from "./src/server/dev_api.ts";
+import { gamePublicPlugin } from "./src/server/game_public.ts";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
   const gameEnabled = env.VITE_FEATURE_GAME === "1";
   return {
-    plugins: [react(), devApiPlugin()],
+    // gamePublicPlugin: 体験機能の写真（src/game/public/）は、フラグが有効なときだけ配信・出力する
+    plugins: [react(), devApiPlugin(), gamePublicPlugin(gameEnabled)],
     server: { port: 5173, host: true }, // host: true で同一LAN内の実機からアクセス可能にする
     // maplibre-glはimport.meta.url経由でWorkerを生成するため、事前バンドルするとWorkerチャンクが404になる
     optimizeDeps: { exclude: ["maplibre-gl"] },

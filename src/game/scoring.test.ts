@@ -11,8 +11,12 @@ const scenario = getScenario("sns-investment-01")!;
 const police = getScenario("police-impersonation-01")!;
 const romance = getScenario("sns-romance-01")!;
 
-// [選択肢ID, rawScore, normalized, ランク, outcome, weakness, turns]
-type Case = [string, number, number, string, string, string | null, number];
+// [選択肢ID, rawScore, normalized, ランク, outcome, weakness, turns, affinity（省略時は0）]
+type Case = [string, number, number, string, string, string | null, number, number?];
+
+// SNS型ロマンス詐欺の雑談パート（採点しない）。期待値の表は、どの行もこの3つを先頭に付けた経路で確かめる
+const PRE = ["cp1a", "cp2a", "cp3a"];
+const withPre = (ids: string) => [...PRE, ...ids.split(",")];
 
 // docs/IMPLEMENTATION.md 11章の6経路
 const CASES: Case[] = [
@@ -35,24 +39,26 @@ const POLICE_CASES: Case[] = [
   ["c0a,c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "fear", 7],
 ];
 
-// SNS型ロマンス詐欺 版2（スコア範囲 -13〜4 から手計算した期待値。先頭の8経路は修正指示書02の表）
+// SNS型ロマンス詐欺 版3（先頭の8経路は修正指示書03 9章の表。雑談パートの3つは採点・回数に数えない）
 const ROMANCE_CASES: Case[] = [
-  ["c1b,c1xb", 4, 100, "S", "safe", null, 2],
-  ["c1a,c2b,c2xb", 3, 94, "S", "safe", "affection", 3],
-  ["c1a,c2a,c3c,c3xb", 2, 88, "S", "safe", "affection", 4],
-  ["c1a,c2a,c3b,c4b", 1, 82, "A", "safe", "affection", 4],
-  ["c1a,c2a,c3b,c4c", 1, 82, "A", "safe", "affection", 4],
-  ["c1a,c2a,c3a,c4a,c5b,c6b", -3, 59, "B", "narrow", "affection", 6],
-  ["c1a,c2a,c3a,c4a,c5a,c6b", -7, 35, "C", "narrow", "affection", 6],
-  ["c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "affection", 6],
+  ["c1b,c1xb", 4, 100, "S", "safe", null, 2, 30],
+  ["c1a,c2b,c2xb", 3, 94, "S", "safe", "affection", 3, 40],
+  ["c1a,c2a,c3c,c3xb", 2, 88, "S", "safe", "affection", 4, 50],
+  ["c1a,c2a,c3b,c4b", 1, 82, "A", "safe", "affection", 4, 55],
+  ["c1a,c2a,c3b,c4c", 1, 82, "A", "safe", "affection", 4, 55],
+  ["c1a,c2a,c3a,c4a,c5b,c6b", -3, 59, "B", "narrow", "affection", 6, 80],
+  ["c1a,c2a,c3a,c4a,c5a,c6b", -7, 35, "C", "narrow", "affection", 6, 95],
+  // 親密度の合計は105になるが、上限の100で止まる
+  ["c1a,c2a,c3a,c4a,c5a,c6a", -13, 0, "D", "victim", "affection", 6, 100],
   // 全分岐を通って最後に断る経路（2回のっているが、合計は最短で断る経路と同じ 4 になる）
-  ["c1b,c1xa,c2b,c2xa,c3c,c3xb", 4, 100, "S", "safe", "urgency", 6],
+  ["c1b,c1xa,c2b,c2xa,c3c,c3xb", 4, 100, "S", "safe", "urgency", 6, 50],
 ];
 
 for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES], [romance, ROMANCE_CASES]] as const) {
-  for (const [ids, raw, normalized, rank, outcome, weakness, turns] of cases) {
+  for (const [ids, raw, normalized, rank, outcome, weakness, turns, affinity = 0] of cases) {
     test(`採点: ${sc.id} ${ids}`, () => {
-      const r = scoreScenario(sc, { scenarioId: sc.id, scenarioVersion: sc.version, choiceIds: ids.split(",") });
+      const choiceIds = sc === romance ? withPre(ids) : ids.split(",");
+      const r = scoreScenario(sc, { scenarioId: sc.id, scenarioVersion: sc.version, choiceIds });
       const g = scoreGame([r]);
       assert.equal(r.rawScore, raw);
       assert.equal(r.normalized, normalized);
@@ -61,6 +67,8 @@ for (const [sc, cases] of [[scenario, CASES], [police, POLICE_CASES], [romance, 
       assert.equal(r.outcome, outcome);
       assert.equal(g.weakness, weakness);
       assert.equal(r.turns, turns);
+      // 親密度は採点に使わない演出の値。相手をえらばないシナリオは常に0
+      assert.equal(r.affinity, affinity);
     });
   }
 }
@@ -160,7 +168,7 @@ test("ロマンス詐欺: 登録されていて、参考元があり、どの結
   assert.ok(romance.reference?.url.startsWith("https://www.npa.go.jp/"));
   const ends = new Set(
     ["c1b,c1xb", "c1a,c2b,c2xb", "c1a,c2a,c3c,c3xb", "c1a,c2a,c3b,c4b", "c1a,c2a,c3b,c4c", "c1a,c2a,c3b,c4a,c5b,c6b", "c1a,c2a,c3b,c4a,c5a,c6a"].map(
-      (ids) => walkScenario(romance, ids.split(",")).end?.text,
+      (ids) => walkScenario(romance, withPre(ids)).end?.text,
     ),
   );
   assert.equal(ends.size, 7);
@@ -168,12 +176,12 @@ test("ロマンス詐欺: 登録されていて、参考元があり、どの結
   for (const p of romance.review.points) assert.equal(romance.nodes[p.nodeId]?.type, "message");
 });
 
-test("ロマンス詐欺 版2: c4 は「振り込む／やめる／相談する」の順で、自分でやめると見抜けた扱いになる", () => {
-  assert.equal(romance.version, 2);
+test("ロマンス詐欺 版3: c4 は「振り込む／やめる／相談する」の順で、自分でやめると見抜けた扱いになる", () => {
+  assert.equal(romance.version, 3);
   const c4 = romance.nodes.c4;
   assert.equal(c4.type, "choice");
   if (c4.type === "choice") assert.deepEqual(c4.choices.map((c) => c.id), ["c4a", "c4c", "c4b"]);
-  const walk = walkScenario(romance, ["c1a", "c2a", "c3b", "c4c"]);
+  const walk = walkScenario(romance, withPre("c1a,c2a,c3b,c4c"));
   assert.equal(walk.end?.outcome, "safe");
   assert.equal(walk.end, romance.nodes.end_safe_refuse);
   // ふりかえり6枚目（m4「専用アプリと「必ずもうかる」」）
@@ -189,13 +197,16 @@ test("種別の表示名: 台本に指定があればそれを、なければ標
 });
 
 test("集計: 3本目のシナリオも正しい経路を受け付け、ほかのシナリオにしかない選択肢は受け付けない", () => {
-  const base = { scenarioId: "sns-romance-01", scenarioVersion: 2 };
-  const rec = validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4b"] });
+  const base = { scenarioId: "sns-romance-01", scenarioVersion: 3, partnerId: "aoi" };
+  const rec = validateAggregatePayload({ ...base, choiceIds: withPre("c1a,c2a,c3b,c4b") });
   assert.equal(rec?.outcome, "safe");
   assert.equal(rec?.rank, "A");
-  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4c"] })?.rank, "A");
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: withPre("c1a,c2a,c3b,c4c") })?.rank, "A");
+  // 雑談パートを飛ばした経路（版2までの形）は、たどれないので受け付けない
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c1a", "c2a", "c3b", "c4b"] }), null);
   // c0a は2本目（police-impersonation-01）にしかない選択肢
-  assert.equal(validateAggregatePayload({ ...base, choiceIds: ["c0a", "c1b"] }), null);
-  // 古い版（版1）として送られてきたものは受け付けない
-  assert.equal(validateAggregatePayload({ ...base, scenarioVersion: 1, choiceIds: ["c1b", "c1xb"] }), null);
+  assert.equal(validateAggregatePayload({ ...base, choiceIds: [...PRE, "c0a", "c1b"] }), null);
+  // 古い版（版1・版2）として送られてきたものは受け付けない
+  assert.equal(validateAggregatePayload({ ...base, scenarioVersion: 1, choiceIds: withPre("c1b,c1xb") }), null);
+  assert.equal(validateAggregatePayload({ ...base, scenarioVersion: 2, choiceIds: withPre("c1b,c1xb") }), null);
 });

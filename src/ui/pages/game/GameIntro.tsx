@@ -29,6 +29,8 @@ export function GameIntro({
   onStart: () => void;
 }) {
   const copy = scenario.channel === "phone" ? PHONE_COPY : MESSAGE_COPY;
+  // 台本に partners があるシナリオは、このあと相手えらびへ進む
+  const startLabel = scenario.partners?.length ? "相手をえらぶ" : copy.start;
   return (
     <div className="game game-screen">
       <header className="game-header">
@@ -67,7 +69,7 @@ export function GameIntro({
       </div>
       <div className="game-footer">
         <button type="button" className="judge-button" onClick={onStart}>
-          {copy.start}
+          {startLabel}
         </button>
       </div>
     </div>

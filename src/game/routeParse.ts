@@ -1,7 +1,8 @@
 // 体験機能のルート解析（ハッシュ ⇔ 画面）。環境変数に依存しない純粋な関数だけを置き、単体テストから直接読めるようにする。
 // アプリからは route.ts 経由で使う。
 
-export type GameView = "top" | "intro" | "play" | "ending" | "review" | "result";
+// partner（相手えらび）と match（マッチング）は、台本に partners があるシナリオだけで使う
+export type GameView = "top" | "intro" | "partner" | "match" | "play" | "ending" | "review" | "result";
 
 /** 3本チャレンジで続けて遊ぶ本数（出題順は scenarios/index.ts の CHALLENGE_SCENARIO_IDS） */
 export const CHALLENGE_LENGTH = 3;
@@ -14,8 +15,8 @@ export interface GameRoute {
   challenge: number | "result" | null;
 }
 
-const SUB_VIEWS: readonly GameView[] = ["play", "ending", "review", "result"];
-const CHALLENGE_SUB_VIEWS: readonly GameView[] = ["play", "ending", "review"];
+const SUB_VIEWS: readonly GameView[] = ["partner", "match", "play", "ending", "review", "result"];
+const CHALLENGE_SUB_VIEWS: readonly GameView[] = ["partner", "match", "play", "ending", "review"];
 
 /** #/game/challenge/... の解釈。形が合わなければ null（呼び出し側で体験トップへ戻す） */
 function parseChallengeRoute(parts: string[]): GameRoute | null {
@@ -42,9 +43,9 @@ export function parseGameRoute(hash: string): GameRoute | null {
   return { view: "intro", scenarioId, challenge: null };
 }
 
-/** プレイ中の画面（導入・チャット・結末・ふりかえり）はヘッダーとフッターを出さない */
+/** プレイ中の画面（導入・相手えらび・マッチング・チャット・結末・ふりかえり）はヘッダーとフッターを出さない */
 export function isBareGameView(view: GameView): boolean {
-  return view === "intro" || view === "play" || view === "ending" || view === "review";
+  return view !== "top" && view !== "result";
 }
 
 export function gameHash(scenarioId?: string, sub?: Exclude<GameView, "top" | "intro">): string {
@@ -53,7 +54,7 @@ export function gameHash(scenarioId?: string, sub?: Exclude<GameView, "top" | "i
 }
 
 /** 3本チャレンジのハッシュ。step は何本目か（1始まり）、"result" は総合成績 */
-export function challengeHash(step: number | "result", sub?: "play" | "ending" | "review"): string {
+export function challengeHash(step: number | "result", sub?: "partner" | "match" | "play" | "ending" | "review"): string {
   if (step === "result") return "#/game/challenge/result";
   return sub ? `#/game/challenge/${step}/${sub}` : `#/game/challenge/${step}`;
 }

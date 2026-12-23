@@ -28,6 +28,7 @@ export function scoreScenario(scenario: Scenario, log: PlayLog): ScenarioResult 
   const actionCounts: Partial<Record<ActionType, number>> = {};
   let rawScore = 0;
   let turns = 0;
+  let affinity = 0;
   let nodeId = scenario.startNodeId;
   const picks = [...log.choiceIds];
 
@@ -42,14 +43,18 @@ export function scoreScenario(scenario: Scenario, log: PlayLog): ScenarioResult 
       if (node.outcome === 'victim') normalized = Math.min(normalized, 49);
       // お金を渡してから気づいた場合は B 相当を上限にする
       if (node.outcome === 'narrow') normalized = Math.min(normalized, 69);
-      return { scenarioId: scenario.id, outcome: node.outcome, rawScore, normalized, turns, tagCounts, actionCounts };
+      return { scenarioId: scenario.id, outcome: node.outcome, rawScore, normalized, turns, affinity: Math.min(affinity, 100), tagCounts, actionCounts };
     }
     const pickId = picks.shift();
     const choice = node.choices.find((c) => c.id === pickId);
     if (!choice) throw new Error(`${scenario.id}: ${nodeId} に選択肢 ${pickId} がありません`);
     rawScore += choice.score;
-    turns += 1;
-    actionCounts[choice.action] = (actionCounts[choice.action] ?? 0) + 1;
+    affinity += choice.affinity ?? 0;
+    // 雑談パートは、えらんだ回数と行動の集計に数えない
+    if (!node.prologue) {
+      turns += 1;
+      actionCounts[choice.action] = (actionCounts[choice.action] ?? 0) + 1;
+    }
     if (choice.score < 0 && choice.tag) tagCounts[choice.tag] = (tagCounts[choice.tag] ?? 0) + 1;
     nodeId = choice.next;
   }
@@ -57,6 +62,12 @@ export function scoreScenario(scenario: Scenario, log: PlayLog): ScenarioResult 
 
 export function toRank(score: number): Rank {
   return RANK_THRESHOLDS.find(([, min]) => score >= min)![0];
+}
+
+/** 台本の {name} {me} を、えらんだ相手の情報に置き換える */
+export function fillText(text: string, partner?: { name: string; firstPerson: string }): string {
+  if (!partner) return text;
+  return text.replaceAll('{name}', partner.name).replaceAll('{me}', partner.firstPerson);
 }
 
 /** 複数シナリオの結果をまとめて総合成績にする */
@@ -77,6 +88,7 @@ export function toAggregatePayload(scenario: Scenario, log: PlayLog, result: Sce
   return {
     scenarioId: scenario.id,
     scenarioVersion: scenario.version,
+    partnerId: log.partnerId ?? null,
     choiceIds: log.choiceIds,
     outcome: result.outcome,
     rank: toRank(result.normalized),
