@@ -188,7 +188,7 @@
         {
           "id": "cp3a",
           "text": "毎日ばたばたしています",
-          "next": "p4",
+          "next": "p4a",
           "score": 0,
           "action": "engage",
           "affinity": 10
@@ -196,7 +196,7 @@
         {
           "id": "cp3b",
           "text": "最近、ちょっと疲れ気味で…",
-          "next": "p4",
+          "next": "p4a",
           "score": 0,
           "action": "engage",
           "affinity": 10
@@ -204,19 +204,35 @@
         {
           "id": "cp3c",
           "text": "けっこう楽しくやっています",
-          "next": "p4",
+          "next": "p4c",
           "score": 0,
           "action": "engage",
           "affinity": 10
         }
       ]
     },
-    "p4": {
+    "p4a": {
       "type": "message",
       "from": "scammer",
       "texts": [
         "そうなんですね。話してくれてうれしいです。",
-        "無理しすぎないでくださいね。{me}でよければ、いつでも聞きますから。",
+        "無理しすぎないでくださいね。{me}でよければ、いつでも聞きますから。"
+      ],
+      "next": "p4"
+    },
+    "p4c": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
+        "そうなんですね。話してくれてうれしいです。",
+        "楽しくお仕事できているの、すてきですね。{me}も、その話を聞いて元気が出ました。"
+      ],
+      "next": "p4"
+    },
+    "p4": {
+      "type": "message",
+      "from": "scammer",
+      "texts": [
         "これ、今日のお昼です。こっちのごはん、おいしいんですよ🍝"
       ],
       "images": [
