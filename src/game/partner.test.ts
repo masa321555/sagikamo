@@ -1,6 +1,7 @@
 // 相手をえらぶシナリオ（修正指示書03）の単体テスト: 差し込み・雑談パート・親密度・画像・見た目の切り替え・ルート
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { getScenario, SCENARIOS } from "./scenarios/index.ts";
 import { fillText, scoreScenario, toAggregatePayload, toRank } from "./scoring.ts";
 import { fillScenario, findPartner, imageSrc, sceneOf, walkScenario } from "./play.ts";
@@ -99,7 +100,19 @@ test("画像: 場面の文をすべて出したあとに届き、キーから配
   assert.equal(imageSrc(romance, aoi, "partner.selfie"), "/game/partners/aoi-selfie.jpg");
   assert.equal(imageSrc(romance, minami, "partner.selfie"), "/game/partners/minami-selfie.jpg");
   assert.equal(imageSrc(romance, minami, "partner.profile"), "/game/partners/minami-profile.jpg");
-  assert.equal(imageSrc(romance, aoi, "photo.morning"), "/game/partners/photo-morning.jpg");
+  // 景色と昼食の写真は相手ごと。相手ごとの画像がない場合は、シナリオ共通の画像を使う
+  assert.equal(imageSrc(romance, aoi, "photo.morning"), "/game/partners/aoi-morning.jpg");
+  assert.equal(imageSrc(romance, aoi, "photo.lunch"), "/game/partners/aoi-lunch.jpg");
+  assert.equal(imageSrc(romance, minami, "photo.morning"), "/game/partners/minami-morning.jpg");
+  assert.equal(imageSrc(romance, minami, "photo.lunch"), "/game/partners/minami-lunch.jpg");
+  assert.equal(imageSrc(romance, { ...aoi, assets: undefined }, "photo.morning"), "/game/partners/photo-morning.jpg");
+  assert.equal(imageSrc(romance, null, "photo.lunch"), "/game/partners/photo-lunch.jpg");
+  // 台本が指す写真のファイルが、写真置き場にある
+  for (const p of romance.partners ?? []) {
+    for (const path of [p.profileImage, p.selfieImage, ...Object.values(p.assets ?? {})]) {
+      assert.ok(existsSync(new URL(`./public${path}`, import.meta.url)), path);
+    }
+  }
   assert.equal(imageSrc(romance, aoi, "unknown"), null);
   assert.equal(imageSrc(romance, null, "partner.selfie"), null);
 });

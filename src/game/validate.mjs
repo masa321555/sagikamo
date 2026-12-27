@@ -65,6 +65,11 @@ for (const file of args.filter((a) => !a.startsWith('--'))) {
   const partnerIds = new Set();
   for (const p of s.partners ?? []) {
     for (const k of ['id', 'name', 'age', 'job', 'bio', 'firstPerson', 'profileImage', 'selfieImage']) if (!p[k]) errors.push(`partners(${p.id ?? '?'}): ${k} がない`);
+    // 相手ごとの画像は、シナリオ共通の assets にあるキーの差し替えだけにする（どの相手でも画像キーが引けるように）
+    for (const [k, v] of Object.entries(p.assets ?? {})) {
+      if (!(s.assets && k in s.assets)) errors.push(`partners(${p.id ?? '?'}): assets のキー ${k} が、シナリオの assets にない`);
+      if (typeof v !== 'string' || !v) errors.push(`partners(${p.id ?? '?'}): assets の ${k} にパスがない`);
+    }
     if (partnerIds.has(p.id)) errors.push(`partners の id が重複: ${p.id}`);
     partnerIds.add(p.id);
   }

@@ -152,7 +152,8 @@ export function fillScenario(scenario: Scenario, partner: Partner | null): Scena
 export function imageSrc(scenario: Scenario, partner: Partner | null, imageKey: string): string | null {
   if (imageKey === "partner.profile") return partner?.profileImage ?? null;
   if (imageKey === "partner.selfie") return partner?.selfieImage ?? null;
-  return scenario.assets?.[imageKey] ?? null;
+  // 相手ごとの画像があればそれを、なければシナリオ共通の画像を使う
+  return partner?.assets?.[imageKey] ?? scenario.assets?.[imageKey] ?? null;
 }
 
 /**

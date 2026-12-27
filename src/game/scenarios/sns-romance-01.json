@@ -30,7 +30,11 @@
       "firstPerson": "私",
       "profileImage": "/game/partners/aoi-profile.jpg",
       "selfieImage": "/game/partners/aoi-selfie.jpg",
-      "profileZoom": 1.25
+      "profileZoom": 1.25,
+      "assets": {
+        "photo.morning": "/game/partners/aoi-morning.jpg",
+        "photo.lunch": "/game/partners/aoi-lunch.jpg"
+      }
     },
     {
       "id": "minami",
@@ -46,7 +50,11 @@
       "firstPerson": "私",
       "profileImage": "/game/partners/minami-profile.jpg",
       "selfieImage": "/game/partners/minami-selfie.jpg",
-      "profileZoom": 1
+      "profileZoom": 1,
+      "assets": {
+        "photo.morning": "/game/partners/minami-morning.jpg",
+        "photo.lunch": "/game/partners/minami-lunch.jpg"
+      }
     }
   ],
   "assets": {

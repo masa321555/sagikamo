@@ -76,6 +76,8 @@ export interface Partner {
   firstPerson: string;
   profileImage: string;
   selfieImage: string;
+  /** この相手のときだけ使う画像（キー → パス）。Scenario.assets と同じキーなら、こちらを優先する */
+  assets?: Record<string, string>;
   /** カードで顔の大きさをそろえるための拡大率（1＝そのまま） */
   profileZoom?: number;
 }

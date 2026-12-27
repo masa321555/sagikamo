@@ -107,5 +107,8 @@ npm run deploy          # ビルド＆Cloudflareへデプロイ
   - 体験機能の中だけで使います。OGP画像、シェア画像、ストアや告知用の画像には使いません。
   - `public/` には置きません。`public/` は機能フラグが無効のビルド（本番）にもそのまま入るためです。
     `src/server/game_public.ts` が、フラグが有効なとき（`npm run dev:game` と `npm run deploy:staging`）だけ `/game/partners/…` として配信・出力します。
-  - 人物の写っていない写真2枚（`photo-morning.jpg`＝朝の景色、`photo-lunch.jpg`＝昼食）は未受領です。同じフォルダに置けば表示されます。
-    ファイルがない間は、同じ大きさ（横4:縦3）の無地の枠を表示します。
+  - 景色と昼食の写真4枚（`aoi-morning.jpg` `aoi-lunch.jpg` `minami-morning.jpg` `minami-lunch.jpg`。960×720）は、2026年12月28日に受領したものです。
+    人物は写っていません。AIで作ったものかどうかは、ファイルからは確認できていません（ふりかえりの種明かしには「送られてきた写真も、AIで作ったものだよ」とあります）。
+    人物写真と同じく、体験機能の中だけで使います。
+  - 景色と昼食の写真は相手ごとに出し分けます。台本の `partners[].assets` に、シナリオ共通の `assets` と同じキー（`photo.morning` `photo.lunch`）でパスを書くと、その相手のときはそちらを使います。
+    相手ごとの指定がないときはシナリオ共通の `assets`（`photo-morning.jpg` `photo-lunch.jpg`。ファイルは置いていません）を使い、ファイルがなければ同じ大きさ（横4:縦3）の無地の枠を表示します。
