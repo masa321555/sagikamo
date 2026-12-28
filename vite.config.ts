@@ -25,6 +25,11 @@ export default defineConfig(({ mode }) => {
               find: /^\.\/pages\/game\/GameApp\.tsx$/,
               replacement: fileURLToPath(new URL("./src/ui/pages/game/GameAppDisabled.tsx", import.meta.url)),
             },
+            {
+              // 「サギカモとは」に出す体験機能の説明（About.tsx から読み込む）
+              find: /^\.\/game\/GameAbout\.tsx$/,
+              replacement: fileURLToPath(new URL("./src/ui/pages/game/GameAboutDisabled.tsx", import.meta.url)),
+            },
           ],
     },
   };

@@ -16,7 +16,7 @@ const MESSAGE_COPY = {
   start: "メッセージを開く",
 };
 // 台本には実在の機関名（警視庁、金融庁など）が出てくるので、「すべて架空」とは書かない。全シナリオで同じ文言にする
-const FICTION_NOTE = "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。";
+export const FICTION_NOTE = "これは練習用の再現です。登場する人物は架空で、実在の機関とは関係ありません。";
 
 export function GameIntro({
   scenario,
