@@ -28,7 +28,7 @@ export default function GameAbout() {
       </ul>
       <p className="source-note">
         {FICTION_NOTE}
-        成績はこの端末の中にだけ保存します。サーバーに記録するのは、えらばれた選択肢や結末の件数だけで、だれがえらんだかは記録しません。
+        プレイの内容はサーバーに保存しません。成績はこの端末の中にだけ保存します。
       </p>
       <p style={{ marginBottom: 0 }}>
         <a className="button-secondary" href="#/game">体験してみる</a>

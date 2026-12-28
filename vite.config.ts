@@ -13,9 +13,9 @@ export default defineConfig(({ mode }) => {
     server: { port: 5173, host: true }, // host: true で同一LAN内の実機からアクセス可能にする
     // maplibre-glはimport.meta.url経由でWorkerを生成するため、事前バンドルするとWorkerチャンクが404になる
     optimizeDeps: { exclude: ["maplibre-gl"] },
-    // 体験機能のフラグ（VITE_FEATURE_GAME=1 で有効。テスト環境のみ）。
+    // 体験機能のフラグ（VITE_FEATURE_GAME=1 で有効。package.json の deploy / deploy:staging / dev:game が付ける）。
     // 未設定のときも文字列定数に置き換え、さらに体験機能の入口を空の部品に差し替えて、
-    // 無効なビルド（本番）の成果物に体験機能のコードが入らないようにする
+    // 無効なビルドの成果物に体験機能のコードが入らないようにする
     define: { "import.meta.env.VITE_FEATURE_GAME": JSON.stringify(gameEnabled ? "1" : "") },
     resolve: {
       alias: gameEnabled
