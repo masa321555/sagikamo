@@ -137,6 +137,48 @@ function housePinImage(filled: boolean): ImageData {
 
 const LABEL_TEXT_COLOR = "#1F3A5F";
 
+/** 地図の描画に必要な WebGL2 が使えるか。使えない端末では地図を作らず、一覧からえらぶ案内に切り替える */
+function supportsWebgl2(): boolean {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext(); // 確認用のコンテキストはすぐ手放す
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 地図本体を作る（背景だけのスタイル。区市町村の塗りやラベルは load 後に足す） */
+function createMap(container: HTMLDivElement): maplibregl.Map {
+  return new maplibregl.Map({
+    container,
+    style: {
+      version: 8,
+      // 漢字・かなはローカル描画するため実際には取得されない（text-field使用時にstyle仕様上必須のため指定）
+      glyphs: "/glyphs/{fontstack}/{range}.pbf",
+      sources: {},
+      layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe7ee" } }],
+    },
+    center: [139.5, 35.68],
+    zoom: 8.6,
+    attributionControl: false,
+    localIdeographFontFamily: "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif",
+  });
+}
+
+/**
+ * 地図を片づける。WebGL2 を初期化できなかった地図は remove() が途中で例外を投げるため、
+ * ここで受け止めて、ページ移動のときに画面全体が外れないようにする
+ */
+function removeMapSafely(map: maplibregl.Map): void {
+  try {
+    map.remove();
+  } catch {
+    // 片づけの失敗は画面に影響させない
+  }
+}
+
 export function MapPage() {
   const mapDiv = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -148,6 +190,8 @@ export function MapPage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [mapError, setMapError] = useState<string | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  // 地図を描けない端末（WebGL2 が使えない）。地図の枠の代わりに案内文を出し、一覧からえらぶ操作はそのまま使える
+  const [mapUnavailable, setMapUnavailable] = useState(() => !supportsWebgl2());
   const [regionVersion, setRegionVersion] = useState(0); // 自宅/実家の設定変更をラベルに反映するためのカウンタ
 
   const [counts, setCounts] = useState<CountsJson | null>(null);
@@ -172,21 +216,20 @@ export function MapPage() {
 
   // 地図初期化
   useEffect(() => {
-    if (!mapDiv.current || !geo || !stats || mapRef.current) return;
-    const map = new maplibregl.Map({
-      container: mapDiv.current,
-      style: {
-        version: 8,
-        // 漢字・かなはローカル描画するため実際には取得されない（text-field使用時にstyle仕様上必須のため指定）
-        glyphs: "/glyphs/{fontstack}/{range}.pbf",
-        sources: {},
-        layers: [{ id: "bg", type: "background", paint: { "background-color": "#dfe7ee" } }],
-      },
-      center: [139.5, 35.68],
-      zoom: 8.6,
-      attributionControl: false,
-      localIdeographFontFamily: "'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', sans-serif",
-    });
+    if (!mapDiv.current || !geo || !stats || mapRef.current || mapUnavailable) return;
+    let map: maplibregl.Map;
+    try {
+      map = createMap(mapDiv.current);
+    } catch {
+      setMapUnavailable(true);
+      return;
+    }
+    // MapLibre は WebGL2 を初期化できないと、例外を投げずに描画部（painter）のない地図を返す
+    if (!(map as unknown as { painter?: unknown }).painter) {
+      removeMapSafely(map);
+      setMapUnavailable(true);
+      return;
+    }
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
     map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "国土交通省 国土数値情報（行政区域データ）を加工" }));
     map.on("load", () => {
@@ -272,7 +315,7 @@ export function MapPage() {
       w.__sagimap = map;
       w.__maplibregl = maplibregl;
     }
-    return () => { map.remove(); mapRef.current = null; };
+    return () => { removeMapSafely(map); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo, stats]);
 
@@ -373,7 +416,7 @@ export function MapPage() {
             value={selected ?? ""}
             onChange={(e) => { if (e.target.value) focusMuni(Number(e.target.value)); }}
           >
-            <option value="">地図から探す／一覧からえらぶ</option>
+            <option value="">{mapUnavailable ? "一覧からえらぶ" : "地図から探す／一覧からえらぶ"}</option>
             {muniGroups.map((g) => (
               <optgroup key={g.label} label={g.label}>
                 {g.items.map((m) => (
@@ -407,9 +450,16 @@ export function MapPage() {
 
       {mapError && <p className="error-box">{mapError}</p>}
       <div className="map-wrap">
-        <div ref={mapDiv} className="map-container" aria-label="東京都の区市町村別リスクマップ" />
+        {mapUnavailable ? (
+          <p className="map-unavailable" role="status">
+            この端末では、地図を表示できませんでした。
+            上の「地域をえらぶ」から区市町村をえらぶと、件数やリスク指数をそのまま確認できます。
+          </p>
+        ) : (
+          <div ref={mapDiv} className="map-container" aria-label="東京都の区市町村別リスクマップ" />
+        )}
         {sel && stats && (
-          <div className="map-sheet" role="dialog" aria-label={`${sel.name}の詳細`}>
+          <div className={mapUnavailable ? "map-sheet map-sheet-static" : "map-sheet"} role="dialog" aria-label={`${sel.name}の詳細`}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
               <p style={{ margin: 0, fontWeight: 800, fontSize: "1.125rem" }}>{sel.name}</p>
               <button type="button" className="sheet-close" onClick={() => setSelected(null)} aria-label="閉じる"><Icon name="close" size={16} />閉じる</button>
@@ -485,7 +535,7 @@ export function MapPage() {
         )}
       </div>
 
-      <div className="legend" style={{ marginTop: 8 }}>
+      {!mapUnavailable && <div className="legend" style={{ marginTop: 8 }}>
         <span style={{ width: "100%" }}>色が濃いほど、{metric === "all" ? "人口" : "65歳以上人口"}1万人あたりの件数が多い地域です。</span>
         <strong>指数:</strong>
         {breaks.length > 0 && (
@@ -498,7 +548,7 @@ export function MapPage() {
           </>
         )}
         <span><span className="swatch" style={{ background: NO_DATA_COLOR }} />算出不可</span>
-      </div>
+      </div>}
 
 
       {stats && (

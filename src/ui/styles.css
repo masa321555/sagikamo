@@ -208,6 +208,12 @@ label.field-label { font-size: 1rem; color: var(--text-sub); margin-right: 6px; 
   background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--navy);
   border-radius: 12px; padding: 12px 14px; box-shadow: 0 4px 16px rgba(31, 58, 95, 0.18); z-index: 2;
 }
+/* 地図を描けない端末（WebGL2 が使えない）: 枠の代わりに案内文を出し、詳細は重ねずにそのまま下へ置く */
+.map-unavailable {
+  margin: 0; background: #fff; border: 1px solid var(--border); border-left: 4px solid var(--navy);
+  border-radius: 12px; padding: 12px 14px; font-size: 1.0625rem; color: var(--text);
+}
+.map-sheet.map-sheet-static { position: static; max-height: none; margin-top: 8px; box-shadow: none; }
 .sheet-close {
   display: inline-flex; align-items: center; gap: 4px;
   background: #fff; border: 1.5px solid var(--navy); color: var(--navy); border-radius: 8px;
