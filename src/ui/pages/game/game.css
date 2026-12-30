@@ -226,10 +226,11 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
   font-family: inherit; font-size: 1rem; line-height: 1.5; box-shadow: 0 1px 3px rgba(111, 42, 18, 0.2);
 }
 .partner-card:active { transform: scale(0.98); box-shadow: none; background: var(--app-bg); }
-/* 写真は横4:縦3で切り抜く。顔の大きさは profileZoom（拡大率）でそろえ、顔が切れない位置を中心にする */
-.partner-photo { display: block; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; background: var(--low-bg); }
+/* 写真は正方形で切り抜く。元画像は縦長（2:3）で、横4:縦3の枠だと縦が足りず、頭の上やあごが切れるため。
+   顔の大きさは profileZoom（拡大率）でそろえ、髪の上からあごまでが余白つきで入る位置を中心にする */
+.partner-photo { display: block; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; background: var(--low-bg); }
 .partner-photo img {
-  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; transform-origin: 50% 30%;
+  display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; transform-origin: 50% 58%;
 }
 .partner-card-body { display: flex; flex-direction: column; gap: 4px; padding: 10px; }
 .partner-name { font-size: 1.125rem; font-weight: 800; color: var(--app-accent-dark); }
@@ -245,7 +246,7 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
   display: block; width: 168px; height: 168px; overflow: hidden; border-radius: 50%;
   border: 4px solid #fff; box-shadow: 0 0 0 3px var(--app-accent); background: var(--low-bg);
 }
-.game-match-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.game-match-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
 .game-match-name { margin: 16px 0 4px; font-size: 1.375rem; font-weight: 800; color: var(--app-accent-dark); }
 .game-match-text { margin: 0; font-size: 1.0625rem; }
 /* 表示時の演出は0.5秒。動きを減らす設定の端末では出さない */
@@ -261,7 +262,7 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
 .game-header-partner .game-header-who { flex: 1; }
 .game-header-partner .game-header-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .game-avatar-photo { overflow: hidden; background: var(--low-bg); border: 2px solid #fff; }
-.game-avatar-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.game-avatar-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; }
 .game-affinity { display: inline-flex; flex-direction: column; flex-shrink: 0; line-height: 1.25; }
 .game-affinity-label { display: inline-flex; align-items: center; gap: 4px; font-size: 1rem; font-weight: 700; }
 .game-affinity-row { display: inline-flex; align-items: center; gap: 6px; }
@@ -284,7 +285,7 @@ a.game-row:active { background: #e9eff6; box-shadow: none; transform: scale(0.98
 .game-reveal-title { margin: 0; font-size: 1.25rem; font-weight: 800; color: var(--navy); }
 .game-reveal-photo { flex-shrink: 0; margin: 0; text-align: center; }
 .game-reveal-photo img {
-  display: block; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; object-fit: cover; object-position: 50% 22%;
+  display: block; width: 64px; height: 64px; margin: 0 auto; border-radius: 50%; object-fit: cover; object-position: 50% 8%;
   background: var(--low-bg);
 }
 .game-reveal-photo figcaption { margin-top: 2px; font-size: 1rem; line-height: 1.3; color: var(--text-sub); white-space: nowrap; }
